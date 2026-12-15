@@ -191,7 +191,15 @@ def review(
     ] = None,
     no_llm: Annotated[
         bool,
-        typer.Option("--no-llm", help="Disable LLM-as-a-Judge and run pure-Python checks only."),
+        typer.Option("--no-llm", help="Disable LLM-as-a-Judge and run local checks only."),
+    ] = False,
+    no_ml: Annotated[
+        bool,
+        typer.Option("--no-ml", help="Disable optional local ONNX ML models."),
+    ] = False,
+    require_ml: Annotated[
+        bool,
+        typer.Option("--ml", help="Require optional local ONNX ML extra (exit 2 if missing)."),
     ] = False,
     provider: Annotated[
         ProviderName | None,
@@ -264,10 +272,16 @@ def review(
         err_console.print(f"Error: {exc}")
         raise typer.Exit(code=2) from None
 
+    if no_ml and require_ml:
+        err_console.print("Error: --no-ml and --ml cannot be used together.")
+        raise typer.Exit(code=2)
+
     reviewer = ScriptReviewer(
         config=config,
         llm_config=llm_config,
         llm_disabled_reason=disabled_reason,
+        enable_ml=not no_ml,
+        require_ml=require_ml,
     )
     try:
         report = reviewer.evaluate(script)

@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from script_reviewer.context import EvalContext
 from script_reviewer.languages.en import DISCOURSE_MARKERS, STOPWORDS
+from script_reviewer.ml import cosine_similarity
 from script_reviewer.models import (
     CriterionResult,
     EvaluationConfig,
@@ -17,7 +18,7 @@ from script_reviewer.models import (
     ScriptInput,
     Tier,
 )
-from script_reviewer.scoring import band_score, likert_to_unit, mean_or_none
+from script_reviewer.scoring import band_score, likert_to_unit, mean_or_none, weighted_blend
 
 _DISCOURSE_MARKER_RE = re.compile(
     r"\b(?:" + "|".join(re.escape(marker) for marker in DISCOURSE_MARKERS) + r")\b",
@@ -42,6 +43,7 @@ class FlowEvaluator:
         category="narrative",
         requires_source_text=False,
         requires_llm_for_score=False,
+        supports_ml=True,
     )
 
     def evaluate_core(
@@ -99,6 +101,41 @@ class FlowEvaluator:
         )
         return metrics
 
+    def evaluate_ml(
+        self,
+        script: ScriptInput,
+        ctx: EvalContext,
+        config: EvaluationConfig,
+    ) -> list[MetricValue]:
+        del script, config
+        if ctx.ml_backend is None or ctx.point_embeddings is None:
+            return []
+        if len(ctx.point_embeddings) < 2:
+            return [
+                MetricValue(
+                    name="adjacent_point_semantic_similarity",
+                    tier="ml",
+                    raw_value=None,
+                    normalized_score=None,
+                    details="insufficient_points (requires >= 2 supporting points).",
+                )
+            ]
+        sims = [
+            cosine_similarity(ctx.point_embeddings[i], ctx.point_embeddings[i + 1])
+            for i in range(len(ctx.point_embeddings) - 1)
+        ]
+        avg_sim = round(sum(sims) / len(sims), 4)
+        return [
+            MetricValue(
+                name="adjacent_point_semantic_similarity",
+                tier="ml",
+                raw_value=avg_sim,
+                normalized_score=band_score(avg_sim, 0.35, 0.85, tolerance=0.25),
+                unit="cosine",
+                details="Mean embedding similarity between consecutive supporting points.",
+            )
+        ]
+
     def judge_spec(
         self,
         script: ScriptInput,
@@ -127,20 +164,38 @@ class FlowEvaluator:
     ) -> CriterionResult:
         del config
         metrics = list(core_metrics)
-        core_scores = [m.normalized_score for m in core_metrics if m.normalized_score is not None]
+        core_scores = [
+            m.normalized_score
+            for m in metrics
+            if m.tier == "core" and m.normalized_score is not None
+        ]
+        ml_scores = [
+            m.normalized_score
+            for m in metrics
+            if m.tier == "ml" and m.normalized_score is not None
+        ]
         core_avg = mean_or_none(core_scores)
-        executed: list[Tier] = ["core"] if core_metrics else []
+        ml_avg = mean_or_none(ml_scores)
+        executed: list[Tier] = []
+        if any(m.tier == "core" for m in metrics):
+            executed.append("core")
+        if any(m.tier == "ml" for m in metrics):
+            executed.append("ml")
 
         if not isinstance(judge_output, FlowJudgeOutput):
+            if core_avg is not None and ml_avg is not None:
+                degraded_score: float | None = weighted_blend([(core_avg, 0.4), (ml_avg, 0.6)])
+            else:
+                degraded_score = ml_avg if ml_avg is not None else core_avg
             return CriterionResult(
                 criterion_id=self.meta.id,
                 display_name=self.meta.display_name,
                 category=self.meta.category,
-                normalized_score=core_avg,
+                normalized_score=degraded_score,
                 status="degraded",
                 executed_tiers=executed,
                 skipped_tiers=dict(skipped_tiers),
-                summary="Scored from transition continuity heuristics (LLM unavailable).",
+                summary="Scored from transition continuity metrics (LLM unavailable).",
                 metrics=metrics,
             )
 
@@ -148,6 +203,10 @@ class FlowEvaluator:
         prog_score = likert_to_unit(judge_output.logical_progression_rating)
         arc_score = likert_to_unit(judge_output.narrative_arc_rating)
         llm_avg = mean_or_none([prog_score, arc_score])
+        assert llm_avg is not None
+        final_score = (
+            weighted_blend([(ml_avg, 0.3), (llm_avg, 0.7)]) if ml_avg is not None else llm_avg
+        )
         metrics.extend(
             [
                 MetricValue(
@@ -171,7 +230,7 @@ class FlowEvaluator:
             criterion_id=self.meta.id,
             display_name=self.meta.display_name,
             category=self.meta.category,
-            normalized_score=llm_avg,
+            normalized_score=final_score,
             status="complete",
             executed_tiers=executed,
             skipped_tiers=dict(skipped_tiers),

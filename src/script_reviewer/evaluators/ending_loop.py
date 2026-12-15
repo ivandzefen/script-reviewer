@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from script_reviewer.context import EvalContext
 from script_reviewer.languages.en import CTA_PHRASES
+from script_reviewer.ml import cosine_similarity
 from script_reviewer.models import (
     CriterionResult,
     EvaluationConfig,
@@ -42,6 +43,7 @@ class EndingLoopEvaluator:
         category="narrative",
         requires_source_text=False,
         requires_llm_for_score=False,
+        supports_ml=True,
     )
 
     def evaluate_core(
@@ -79,6 +81,31 @@ class EndingLoopEvaluator:
             ),
         ]
 
+    def evaluate_ml(
+        self,
+        script: ScriptInput,
+        ctx: EvalContext,
+        config: EvaluationConfig,
+    ) -> list[MetricValue]:
+        del script, config
+        if (
+            ctx.ml_backend is None
+            or ctx.hook_embedding is None
+            or not ctx.point_embeddings
+        ):
+            return []
+        loop_sim = round(cosine_similarity(ctx.point_embeddings[-1], ctx.hook_embedding), 4)
+        return [
+            MetricValue(
+                name="final_to_hook_semantic_similarity",
+                tier="ml",
+                raw_value=loop_sim,
+                normalized_score=None,
+                unit="cosine",
+                details="Diagnostic embedding similarity between final point and opening hook.",
+            )
+        ]
+
     def judge_spec(
         self,
         script: ScriptInput,
@@ -107,9 +134,17 @@ class EndingLoopEvaluator:
     ) -> CriterionResult:
         del config
         metrics = list(core_metrics)
-        core_scores = [m.normalized_score for m in core_metrics if m.normalized_score is not None]
+        core_scores = [
+            m.normalized_score
+            for m in metrics
+            if m.tier == "core" and m.normalized_score is not None
+        ]
         core_avg = mean_or_none(core_scores)
-        executed: list[Tier] = ["core"] if core_metrics else []
+        executed: list[Tier] = []
+        if any(m.tier == "core" for m in metrics):
+            executed.append("core")
+        if any(m.tier == "ml" for m in metrics):
+            executed.append("ml")
 
         if not isinstance(judge_output, EndingLoopJudgeOutput):
             return CriterionResult(

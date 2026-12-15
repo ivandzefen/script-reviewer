@@ -10,6 +10,7 @@ from script_reviewer.exceptions import (
     ScriptReviewerError,
     UnsupportedLanguageError,
 )
+from script_reviewer.ml import build_ml_backend, is_ml_available
 from script_reviewer.models import (
     RUBRIC_VERSION,
     SCHEMA_VERSION,
@@ -19,6 +20,8 @@ from script_reviewer.models import (
     LLMCallTelemetry,
     LLMConfig,
     MetricValue,
+    MLConfig,
+    NLIScores,
     ScriptInput,
 )
 from script_reviewer.orchestrator import ScriptReviewer
@@ -33,7 +36,9 @@ __all__ = [
     "EvaluationReport",
     "LLMCallTelemetry",
     "LLMConfig",
+    "MLConfig",
     "MetricValue",
+    "NLIScores",
     "ProviderConfigurationError",
     "RUBRIC_VERSION",
     "SCHEMA_VERSION",
@@ -42,6 +47,8 @@ __all__ = [
     "ScriptReviewerError",
     "UnsupportedLanguageError",
     "build_llm_provider",
+    "build_ml_backend",
+    "is_ml_available",
     "resolve_evaluators",
     "resolve_llm_config",
 ]

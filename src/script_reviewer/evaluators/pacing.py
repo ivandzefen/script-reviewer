@@ -100,6 +100,15 @@ class PacingEvaluator:
             )
         return metrics
 
+    def evaluate_ml(
+        self,
+        script: ScriptInput,
+        ctx: EvalContext,
+        config: EvaluationConfig,
+    ) -> list[MetricValue]:
+        del script, ctx, config
+        return []
+
     def judge_spec(
         self,
         script: ScriptInput,

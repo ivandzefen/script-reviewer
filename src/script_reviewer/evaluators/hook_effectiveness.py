@@ -27,6 +27,14 @@ HookPattern = Literal[
     "other",
 ]
 
+_HOOK_HYPOTHESES: tuple[tuple[str, str], ...] = (
+    ("question", "This opening line asks the viewer a direct question."),
+    ("bold_claim", "This opening line makes a bold or surprising claim."),
+    ("contrarian", "This opening line challenges common wisdom with a contrarian take."),
+    ("curiosity_gap", "This opening line creates a curiosity gap to keep viewers watching."),
+    ("pattern_interrupt", "This opening line stops the viewer with a pattern interrupt."),
+)
+
 
 class HookJudgeOutput(BaseModel):
     """Structured LLM-as-a-Judge output for Hook Effectiveness."""
@@ -46,6 +54,7 @@ class HookEffectivenessEvaluator:
         category="narrative",
         requires_source_text=False,
         requires_llm_for_score=False,
+        supports_ml=True,
     )
 
     def evaluate_core(
@@ -88,6 +97,32 @@ class HookEffectivenessEvaluator:
             ),
         ]
 
+    def evaluate_ml(
+        self,
+        script: ScriptInput,
+        ctx: EvalContext,
+        config: EvaluationConfig,
+    ) -> list[MetricValue]:
+        del config
+        if ctx.ml_backend is None:
+            return []
+        best_label = "other"
+        best_conf = 0.0
+        for label, hypothesis in _HOOK_HYPOTHESES:
+            nli = ctx.ml_backend.nli_score(script.hook, hypothesis)
+            if nli.entailment > best_conf:
+                best_conf = nli.entailment
+                best_label = label
+        return [
+            MetricValue(
+                name="zero_shot_hook_pattern",
+                tier="ml",
+                raw_value=best_label,
+                normalized_score=None,
+                details=f"Zero-shot NLI hook pattern classification (entailment={best_conf:.2f}).",
+            )
+        ]
+
     def judge_spec(
         self,
         script: ScriptInput,
@@ -117,9 +152,17 @@ class HookEffectivenessEvaluator:
     ) -> CriterionResult:
         del config
         metrics = list(core_metrics)
-        core_scores = [m.normalized_score for m in core_metrics if m.normalized_score is not None]
+        core_scores = [
+            m.normalized_score
+            for m in metrics
+            if m.tier == "core" and m.normalized_score is not None
+        ]
         core_avg = mean_or_none(core_scores)
-        executed: list[Tier] = ["core"] if core_metrics else []
+        executed: list[Tier] = []
+        if any(m.tier == "core" for m in metrics):
+            executed.append("core")
+        if any(m.tier == "ml" for m in metrics):
+            executed.append("ml")
 
         if not isinstance(judge_output, HookJudgeOutput):
             return CriterionResult(
