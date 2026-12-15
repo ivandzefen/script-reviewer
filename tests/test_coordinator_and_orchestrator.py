@@ -13,7 +13,7 @@ from tests.conftest import FakeLLMProvider
 
 async def test_two_pass_isolation_and_full_11_criterion_run(baseline_script: ScriptInput) -> None:
     provider = FakeLLMProvider()
-    reviewer = ScriptReviewer(llm_provider=provider)
+    reviewer = ScriptReviewer(llm_provider=provider, enable_ml=False)
     report = await reviewer.aevaluate(baseline_script)
 
     assert len(provider.calls) == 2
@@ -34,7 +34,7 @@ async def test_no_source_text_skips_pass_1_with_zero_source_calls(
     no_source_script: ScriptInput,
 ) -> None:
     provider = FakeLLMProvider()
-    reviewer = ScriptReviewer(llm_provider=provider)
+    reviewer = ScriptReviewer(llm_provider=provider, enable_ml=False)
     report = await reviewer.aevaluate(no_source_script)
 
     assert [call.pass_name for call in provider.calls] == ["script_craft"]
@@ -56,7 +56,9 @@ async def test_source_text_truncation_and_fail_policy(baseline_script: ScriptInp
         max_source_text_tokens=100,
         source_text_overflow="truncate",
     )
-    report = await ScriptReviewer(config=trunc_cfg, llm_provider=provider).aevaluate(huge_script)
+    report = await ScriptReviewer(
+        config=trunc_cfg, llm_provider=provider, enable_ml=False
+    ).aevaluate(huge_script)
     assert any("Truncated source_text" in w for w in report.warnings)
     assert report.criteria["accuracy"].status == "complete"
 
@@ -66,7 +68,9 @@ async def test_source_text_truncation_and_fail_policy(baseline_script: ScriptInp
         source_text_overflow="fail",
     )
     with pytest.raises(ValueError, match="exceeding max_source_text_tokens"):
-        await ScriptReviewer(config=fail_cfg, llm_provider=FakeLLMProvider()).aevaluate(huge_script)
+        await ScriptReviewer(
+            config=fail_cfg, llm_provider=FakeLLMProvider(), enable_ml=False
+        ).aevaluate(huge_script)
 
 
 async def test_partial_validation_salvage_and_transport_fault_isolation(
@@ -82,7 +86,9 @@ async def test_partial_validation_salvage_and_transport_fault_isolation(
         fail_passes={"script_craft": RuntimeError(f"Validation failed: {partial_raw}")}
     )
     cfg = EvaluationConfig(only=["pacing", "clarity"])
-    report = await ScriptReviewer(config=cfg, llm_provider=provider).aevaluate(baseline_script)
+    report = await ScriptReviewer(
+        config=cfg, llm_provider=provider, enable_ml=False
+    ).aevaluate(baseline_script)
 
     assert report.criteria["pacing"].status == "complete"
     assert report.criteria["clarity"].status == "degraded"
@@ -93,7 +99,9 @@ async def test_partial_validation_salvage_and_transport_fault_isolation(
 
 def test_sync_evaluate_matches_async_and_guards_active_loop(baseline_script: ScriptInput) -> None:
     provider = FakeLLMProvider()
-    reviewer = ScriptReviewer(config=EvaluationConfig(only=["pacing"]), llm_provider=provider)
+    reviewer = ScriptReviewer(
+        config=EvaluationConfig(only=["pacing"]), llm_provider=provider, enable_ml=False
+    )
     report = reviewer.evaluate(baseline_script)
     assert report.criteria["pacing"].status == "complete"
 
@@ -101,7 +109,7 @@ def test_sync_evaluate_matches_async_and_guards_active_loop(baseline_script: Scr
 async def test_sync_evaluate_inside_event_loop_raises_runtime_error(
     baseline_script: ScriptInput,
 ) -> None:
-    reviewer = ScriptReviewer()
+    reviewer = ScriptReviewer(enable_ml=False)
     with pytest.raises(RuntimeError, match="aevaluate"):
         reviewer.evaluate(baseline_script)
 
@@ -116,6 +124,7 @@ async def test_user_prompt_escapes_xml_tags_in_untrusted_inputs() -> None:
     await ScriptReviewer(
         config=EvaluationConfig(only=["accuracy", "pacing"]),
         llm_provider=provider,
+        enable_ml=False,
     ).aevaluate(injected)
 
     by_pass = {call.pass_name: call for call in provider.calls}
@@ -145,7 +154,9 @@ async def test_salvage_with_surrounding_braces_and_failure_telemetry_attribution
         }
     )
     cfg = EvaluationConfig(only=["pacing", "clarity"])
-    report = await ScriptReviewer(config=cfg, llm_provider=provider).aevaluate(baseline_script)
+    report = await ScriptReviewer(
+        config=cfg, llm_provider=provider, enable_ml=False
+    ).aevaluate(baseline_script)
 
     assert report.criteria["pacing"].status == "complete"
     assert report.criteria["clarity"].status == "degraded"

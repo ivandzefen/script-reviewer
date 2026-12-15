@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
 import pytest
 from pydantic import BaseModel
 
-from script_reviewer.models import LLMCallTelemetry, ScriptInput
+from script_reviewer.models import LLMCallTelemetry, NLIScores, ScriptInput
 
 TModel = TypeVar("TModel", bound=BaseModel)
 
@@ -133,6 +134,46 @@ def _default_judge_payload(criterion_id: str, annotation: Any) -> dict[str, Any]
     if criterion_id in defaults:
         return defaults[criterion_id]
     raise KeyError(f"No default fake payload defined for criterion '{criterion_id}' ({annotation})")
+
+
+@dataclass
+class FakeMLBackend:
+    """Deterministic offline MLBackend using bag-of-words hashing embeddings + lexical NLI."""
+
+    embed_calls: list[list[str]] = field(default_factory=list)
+    nli_calls: list[tuple[str, str]] = field(default_factory=list)
+    fail_embed: Exception | None = None
+    fail_nli: Exception | None = None
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        batch = list(texts)
+        self.embed_calls.append(batch)
+        if self.fail_embed is not None:
+            raise self.fail_embed
+        vectors: list[list[float]] = []
+        for text in batch:
+            vec = [0.0] * 16
+            for token in text.lower().split():
+                idx = sum(ord(ch) for ch in token) % 16
+                vec[idx] += 1.0
+            vectors.append(vec)
+        return vectors
+
+    def nli_score(self, premise: str, hypothesis: str) -> NLIScores:
+        self.nli_calls.append((premise, hypothesis))
+        if self.fail_nli is not None:
+            raise self.fail_nli
+        p_tokens = set(premise.lower().split())
+        h_tokens = set(hypothesis.lower().split())
+        overlap = len(p_tokens & h_tokens) / max(1, len(h_tokens))
+        ent = min(0.95, max(0.15, overlap + 0.35))
+        con = max(0.02, 0.25 - overlap * 0.2)
+        neu = max(0.0, 1.0 - ent - con)
+        return NLIScores(
+            entailment=round(ent, 4),
+            neutral=round(neu, 4),
+            contradiction=round(con, 4),
+        )
 
 
 @pytest.fixture

@@ -22,10 +22,10 @@ def test_cli_json_file_no_llm_and_format_json(
     input_path = tmp_path / "script.json"
     input_path.write_text(baseline_script.model_dump_json(), encoding="utf-8")
 
-    result = runner.invoke(app, [str(input_path), "--no-llm", "--format", "json"])
+    result = runner.invoke(app, [str(input_path), "--no-llm", "--no-ml", "--format", "json"])
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
-    assert payload["schema_version"] == "1.0.0"
+    assert payload["schema_version"] == "1.1.0"
     assert payload["skipped_count"] == 3  # accuracy, relevance, payoff
     assert payload["degraded_count"] == 8
     assert payload["criteria"]["accuracy"]["normalized_score"] is None
@@ -52,6 +52,7 @@ def test_cli_stdin_source_file_override_and_only_exclude(tmp_path: Path) -> None
             "--exclude",
             "flow",
             "--no-llm",
+            "--no-ml",
             "--format",
             "json",
         ],
@@ -69,11 +70,13 @@ def test_cli_table_verbose_and_criterion_expansion(
     input_path = tmp_path / "script.json"
     input_path.write_text(baseline_script.model_dump_json(), encoding="utf-8")
 
-    table_res = runner.invoke(app, [str(input_path), "--no-llm"])
+    table_res = runner.invoke(app, [str(input_path), "--no-llm", "--no-ml"])
     assert table_res.exit_code == 0
     assert "Overall Score:" in table_res.stdout
 
-    crit_res = runner.invoke(app, [str(input_path), "--no-llm", "--criterion", "pacing"])
+    crit_res = runner.invoke(
+        app, [str(input_path), "--no-llm", "--no-ml", "--criterion", "pacing"]
+    )
     assert crit_res.exit_code == 0
     assert "estimated_duration_s" in crit_res.stdout
 
@@ -109,6 +112,7 @@ def test_cli_invalid_input_and_provider_error_exit_codes(
         app,
         [
             str(input_path),
+            "--no-ml",
             "--provider",
             "openai",
             "--model",
@@ -122,6 +126,9 @@ def test_cli_invalid_input_and_provider_error_exit_codes(
     payload = json.loads(err_res.stdout)
     assert payload["criteria"]["pacing"]["status"] == "degraded"
     assert any(t["error"] is not None for t in payload["llm_telemetry"])
+
+    conflict_res = runner.invoke(app, [str(input_path), "--no-ml", "--ml"])
+    assert conflict_res.exit_code == 2
 
 
 def test_cli_validates_criterion_before_llm_and_handles_bad_paths(
@@ -157,7 +164,7 @@ def test_cli_validates_criterion_before_llm_and_handles_bad_paths(
 
     json_with_crit = runner.invoke(
         app,
-        [str(input_path), "--no-llm", "--criterion", "pacing", "--format", "json"],
+        [str(input_path), "--no-llm", "--no-ml", "--criterion", "pacing", "--format", "json"],
     )
     assert json_with_crit.exit_code == 0
-    assert json.loads(json_with_crit.stdout)["schema_version"] == "1.0.0"
+    assert json.loads(json_with_crit.stdout)["schema_version"] == "1.1.0"
