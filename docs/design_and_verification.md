@@ -196,8 +196,22 @@ To verify that the evaluator generalizes across domains and detects different fa
 
 Both scripts were re-verified end-to-end with the v2 (`0.2.0`) 3-tier pipeline (`--ml --provider openai_compatible --base-url http://192.168.45.98:8003/v1 --model qwen4-35b-a3b`) using cached `BAAI/bge-small-en-v1.5` embeddings and quantized `Xenova/nli-deberta-v3-small` NLI. Input scripts and full JSON reports are checked into [examples/](../examples/):
 
-* **Anime script** ([anime_script.json](../examples/anime_script.json) → [anime_review.json](../examples/anime_review.json)): `overall_score = 0.61` (`11/11` complete, `0` retries, `~20s` total; `accuracy` `0.66` with ONNX NLI `0.50` + LLM `4/5` flagging `Samurai Champloo`/`Fuu`/`Jin` as absent from the truncated source excerpt; `relevance` `0.92`; `pacing` `0.85`).
-* **Iceland script** ([iceland_script.json](../examples/iceland_script.json) → [iceland_review.json](../examples/iceland_review.json)): `overall_score = 0.59` (`11/11` complete, `0` retries, `~17s` total; `accuracy` `0.85` with ONNX NLI `0.57` + LLM `5/5`; `relevance` `0.84`; `hook_effectiveness` `0.38`; `ending_loop` `0.25`).
+* **Anime script** ([anime_script.json](../examples/anime_script.json) → [anime_review.json](../examples/anime_review.json)): `overall_score = 0.61` (`11/11` complete, `0` retries, `~20s` total: `source_grounded` `8.29s` / 1,685 in / 1,212 out; `script_craft` `18.83s` / 2,037 in / 1,538 out).
+* **Iceland script** ([iceland_script.json](../examples/iceland_script.json) → [iceland_review.json](../examples/iceland_review.json)): `overall_score = 0.59` (`11/11` complete, `0` retries, `~17s` total: `source_grounded` `6.04s` / 2,359 in / 944 out; `script_craft` `16.06s` / 1,983 in / 1,520 out).
+
+| Criterion | Tiers | Anime v2 Score | Iceland v2 Score | Key v2 `[ml]` Signal Observed |
+| :--- | :--- | :---: | :---: | :--- |
+| `accuracy` | `core,ml,llm` | **0.66** | **0.85** | Chunked ONNX NLI (`0.50` anime vs `0.57` Iceland) + cosine (`0.68` / `0.72`); LLM `4/5` flagged `Samurai Champloo`/`Fuu`/`Jin` absent from truncated excerpt. |
+| `relevance` | `core,ml,llm` | **0.92** | **0.84** | 100% source-chunk semantic recall on both scripts; pairwise point redundancy `0.58` on Iceland. |
+| `hook_effectiveness` | `core,ml,llm` | **0.56** | **0.38** | Zero-shot NLI hook pattern (`question` / `bold_claim`, entailment `0.96`). |
+| `payoff` | `core,ml,llm` | **0.50** | **0.59** | Hook-to-body semantic alignment (`0.61` Iceland) + local NLI payoff check (`0.49`). |
+| `flow` | `core,ml,llm` | **0.56** | **0.65** | Adjacent-point embedding similarity (`0.58` Iceland) blended `30% ml / 70% llm`. |
+| `engagement` | `core,llm` | **0.50** | **0.25** | — |
+| `ending_loop` | `core,ml,llm` | **0.25** | **0.25** | Final-to-hook diagnostic cosine (`0.56` Iceland). |
+| `clarity` | `core,llm` | **0.69** | **0.80** | — |
+| `pacing` | `core,llm` | **0.85** | **0.68** | — |
+| `spoken_naturalness` | `core,llm` | **0.50** | **0.50** | — |
+| `visualizability` | `core,llm` | **0.75** | **0.75** | — |
 
 ---
 
