@@ -1,0 +1,662 @@
+{
+  "schema_version": "1.1.0",
+  "package_version": "0.2.0",
+  "rubric_version": "1.0.0",
+  "overall_score": 0.5933626136363637,
+  "criteria": {
+    "accuracy": {
+      "criterion_id": "accuracy",
+      "display_name": "Accuracy",
+      "category": "fidelity",
+      "normalized_score": 0.8496487500000001,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "Every atomic claim maps cleanly onto the source. The hook's contrast between the Ring Road (described as suited to travelers with more time and second-time visitors, reaching 'more remote regions') and the compact Golden Circle/South Coast option for first-time visitors is a faithful paraphrase. Point 1 restates the Gallup-survey finding that South Iceland 'holds the highest concentration of the country's best-known attractions and is served by more tours and day trips than any other part of Iceland' without altering scope or numbers. Point 2 accurately compresses the day-trip option and the 'two to three days' recommendation for unhurried exploration. No negation flips, no invented statistics, and no distortion of the source's conditional framing.",
+      "metrics": [
+        {
+          "name": "number_date_overlap_ratio",
+          "tier": "core",
+          "raw_value": 1.0,
+          "normalized_score": null,
+          "unit": "ratio",
+          "details": "No numeric values or dates in script."
+        },
+        {
+          "name": "source_semantic_similarity",
+          "tier": "ml",
+          "raw_value": 0.7165,
+          "normalized_score": null,
+          "unit": "cosine",
+          "details": "Diagnostic baseline only; paired with NLI entailment."
+        },
+        {
+          "name": "nli_entailment_score",
+          "tier": "ml",
+          "raw_value": 0.5704,
+          "normalized_score": 0.570425,
+          "unit": "score",
+          "details": "Mean NLI entailment over top-k retrieved source_text chunks."
+        },
+        {
+          "name": "atomic_claims",
+          "tier": "llm",
+          "raw_value": [
+            "Iceland's Ring Road reaches remote regions (hook)",
+            "First-time visitors have a more compact option than the Ring Road (hook)",
+            "South Iceland has the highest concentration of Iceland's best-known attractions (point 1)",
+            "South Iceland is served by more tours and day trips than any other part of Iceland (point 1)",
+            "The South Coast can be explored as a day trip (point 2)",
+            "Two to three days is the recommended pace for exploring the South Coast without rushing (point 2)"
+          ],
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        },
+        {
+          "name": "unsupported_claims",
+          "tier": "llm",
+          "raw_value": [],
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        },
+        {
+          "name": "fidelity_rating",
+          "tier": "llm",
+          "raw_value": 5,
+          "normalized_score": 1.0,
+          "unit": "1-5",
+          "details": "Every atomic claim maps cleanly onto the source. The hook's contrast between the Ring Road (described as suited to travelers with more time and second-time visitors, reaching 'more remote regions') and the compact Golden Circle/South Coast option for first-time visitors is a faithful paraphrase. Point 1 restates the Gallup-survey finding that South Iceland 'holds the highest concentration of the country's best-known attractions and is served by more tours and day trips than any other part of Iceland' without altering scope or numbers. Point 2 accurately compresses the day-trip option and the 'two to three days' recommendation for unhurried exploration. No negation flips, no invented statistics, and no distortion of the source's conditional framing."
+        }
+      ]
+    },
+    "relevance": {
+      "criterion_id": "relevance",
+      "display_name": "Relevance",
+      "category": "fidelity",
+      "normalized_score": 0.8375,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "Salience: the hook and points do capture one genuinely central takeaway — that South Iceland/South Coast is the top recommendation for first-time visitors and how to pace it — and the Ring Road contrast is a real structural idea in the article. However, they omit several other core ideas the source foregrounds: Reykjavik as the recommended starting point (including the top-rated food tours at 4.98/5), the Golden Circle's three anchor attractions, Snæfellsnes as 'Iceland in Miniature,' the Eastfjords, and the Gallup finding that South Iceland is recommended four times more often than North Iceland. So roughly a third of the essential takeaways are covered. Filler: every line carries new, non-redundant information — the hook sets up a useful contrast, point 1 adds a distinct regional fact, and point 2 adds practical pacing advice. There is no padding, repetition, or boilerplate, so filler is minimal.",
+      "metrics": [
+        {
+          "name": "source_content_overlap",
+          "tier": "core",
+          "raw_value": 0.8889,
+          "normalized_score": null,
+          "unit": "ratio",
+          "details": "Share of script content words present in source_text."
+        },
+        {
+          "name": "bigram_redundancy_ratio",
+          "tier": "core",
+          "raw_value": 0.0,
+          "normalized_score": null,
+          "unit": "ratio",
+          "details": "Share of repeated bigrams inside the script."
+        },
+        {
+          "name": "source_key_chunk_recall",
+          "tier": "ml",
+          "raw_value": 1.0,
+          "normalized_score": 1.0,
+          "unit": "ratio",
+          "details": "Share of source_text chunks semantically covered (cosine >= 0.55)."
+        },
+        {
+          "name": "semantic_redundancy",
+          "tier": "ml",
+          "raw_value": 0.5825,
+          "normalized_score": 1.0,
+          "unit": "cosine",
+          "details": "Mean pairwise cosine similarity across supporting points."
+        },
+        {
+          "name": "salience_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": null
+        },
+        {
+          "name": "filler_rating",
+          "tier": "llm",
+          "raw_value": 5,
+          "normalized_score": 1.0,
+          "unit": "1-5",
+          "details": "Salience: the hook and points do capture one genuinely central takeaway — that South Iceland/South Coast is the top recommendation for first-time visitors and how to pace it — and the Ring Road contrast is a real structural idea in the article. However, they omit several other core ideas the source foregrounds: Reykjavik as the recommended starting point (including the top-rated food tours at 4.98/5), the Golden Circle's three anchor attractions, Snæfellsnes as 'Iceland in Miniature,' the Eastfjords, and the Gallup finding that South Iceland is recommended four times more often than North Iceland. So roughly a third of the essential takeaways are covered. Filler: every line carries new, non-redundant information — the hook sets up a useful contrast, point 1 adds a distinct regional fact, and point 2 adds practical pacing advice. There is no padding, repetition, or boilerplate, so filler is minimal."
+        }
+      ]
+    },
+    "hook_effectiveness": {
+      "criterion_id": "hook_effectiveness",
+      "display_name": "Hook Effectiveness",
+      "category": "narrative",
+      "normalized_score": 0.375,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "The hook sets up a contrast (Ring Road vs. a compact alternative) which creates a mild curiosity gap, but it opens with a generic travel-fact framing and never names a place, image, or stakes. 'Reaches remote regions' is vague filler rather than a concrete visual or surprising detail, so it reads like a documentary voiceover intro rather than a scroll-stopper in the first 1-3 seconds.",
+      "metrics": [
+        {
+          "name": "hook_word_count",
+          "tier": "core",
+          "raw_value": 15,
+          "normalized_score": 1.0,
+          "unit": "words",
+          "details": "Target <= 15 words."
+        },
+        {
+          "name": "time_to_hook_s",
+          "tier": "core",
+          "raw_value": 6.21,
+          "normalized_score": 0.0,
+          "unit": "seconds",
+          "details": "Estimated at 145 WPM (target <= 3.0s)."
+        },
+        {
+          "name": "is_question_hook",
+          "tier": "core",
+          "raw_value": false,
+          "normalized_score": null,
+          "unit": null,
+          "details": "Diagnostic check for question-style hook."
+        },
+        {
+          "name": "zero_shot_hook_pattern",
+          "tier": "ml",
+          "raw_value": "bold_claim",
+          "normalized_score": null,
+          "unit": null,
+          "details": "Zero-shot NLI hook pattern classification (entailment=0.96)."
+        },
+        {
+          "name": "scroll_stop_rating",
+          "tier": "llm",
+          "raw_value": 2,
+          "normalized_score": 0.25,
+          "unit": "1-5",
+          "details": null
+        },
+        {
+          "name": "novelty_specificity_rating",
+          "tier": "llm",
+          "raw_value": 2,
+          "normalized_score": 0.25,
+          "unit": "1-5",
+          "details": null
+        },
+        {
+          "name": "hook_pattern",
+          "tier": "llm",
+          "raw_value": "curiosity_gap",
+          "normalized_score": null,
+          "unit": null,
+          "details": "The hook sets up a contrast (Ring Road vs. a compact alternative) which creates a mild curiosity gap, but it opens with a generic travel-fact framing and never names a place, image, or stakes. 'Reaches remote regions' is vague filler rather than a concrete visual or surprising detail, so it reads like a documentary voiceover intro rather than a scroll-stopper in the first 1-3 seconds."
+        }
+      ]
+    },
+    "payoff": {
+      "criterion_id": "payoff",
+      "display_name": "Payoff",
+      "category": "narrative",
+      "normalized_score": 0.58624,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "The hook promises a 'more compact option' for first-time visitors, and the points do name and justify it (South Iceland, densest cluster of attractions, 2-3 days recommended). However, the Ring Road framing is never returned to — there's no explicit comparison of why the compact option beats or differs from the Ring Road — so the setup is only half-cashed. The delivery is informative but thin: no specific attractions, sights, or itinerary details are named.",
+      "metrics": [
+        {
+          "name": "hook_has_question",
+          "tier": "core",
+          "raw_value": false,
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        },
+        {
+          "name": "hook_body_lexical_overlap",
+          "tier": "core",
+          "raw_value": 0.0,
+          "normalized_score": null,
+          "unit": "ratio",
+          "details": "Diagnostic lexical overlap between hook and supporting points."
+        },
+        {
+          "name": "hook_body_semantic_alignment",
+          "tier": "ml",
+          "raw_value": 0.6132,
+          "normalized_score": 1.0,
+          "unit": "cosine",
+          "details": "Max cosine similarity between hook and supporting points."
+        },
+        {
+          "name": "hook_payoff_nli_entailment",
+          "tier": "ml",
+          "raw_value": 0.4928,
+          "normalized_score": 0.4928,
+          "unit": "score",
+          "details": "Local NLI check of whether points deliver on the hook."
+        },
+        {
+          "name": "promise_resolved",
+          "tier": "llm",
+          "raw_value": true,
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        },
+        {
+          "name": "payoff_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": "The hook promises a 'more compact option' for first-time visitors, and the points do name and justify it (South Iceland, densest cluster of attractions, 2-3 days recommended). However, the Ring Road framing is never returned to — there's no explicit comparison of why the compact option beats or differs from the Ring Road — so the setup is only half-cashed. The delivery is informative but thin: no specific attractions, sights, or itinerary details are named."
+        }
+      ]
+    },
+    "flow": {
+      "criterion_id": "flow",
+      "display_name": "Flow",
+      "category": "narrative",
+      "normalized_score": 0.6499999999999999,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "Point 1 answers the hook's implied question by naming South Iceland, and point 2 sensibly extends it into duration guidance, so the internal logic is sound. But the arc is flat: the hook's Ring Road contrast is dropped immediately, and the two points are parallel facts rather than a build. The transition from 'most attractions' to 'how long to spend' is a natural travel-guide step but produces no escalation or resolution.",
+      "metrics": [
+        {
+          "name": "adjacent_point_jaccard",
+          "tier": "core",
+          "raw_value": 0.0833,
+          "normalized_score": 0.9332,
+          "unit": "jaccard",
+          "details": "Mean non-stopword Jaccard continuity across adjacent points."
+        },
+        {
+          "name": "discourse_marker_ratio",
+          "tier": "core",
+          "raw_value": 0.5,
+          "normalized_score": 1.0,
+          "unit": "ratio",
+          "details": "Share of supporting points containing explicit transition markers."
+        },
+        {
+          "name": "adjacent_point_semantic_similarity",
+          "tier": "ml",
+          "raw_value": 0.5825,
+          "normalized_score": 1.0,
+          "unit": "cosine",
+          "details": "Mean embedding similarity between consecutive supporting points."
+        },
+        {
+          "name": "logical_progression_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": null
+        },
+        {
+          "name": "narrative_arc_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": "Point 1 answers the hook's implied question by naming South Iceland, and point 2 sensibly extends it into duration guidance, so the internal logic is sound. But the arc is flat: the hook's Ring Road contrast is dropped immediately, and the two points are parallel facts rather than a build. The transition from 'most attractions' to 'how long to spend' is a natural travel-guide step but produces no escalation or resolution."
+        }
+      ]
+    },
+    "engagement": {
+      "criterion_id": "engagement",
+      "display_name": "Engagement",
+      "category": "narrative",
+      "normalized_score": 0.25,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "There is a curiosity gap ('what is the compact option?') that is closed within the first few seconds, and after that the script is a steady list of practical facts with no tension, surprise, or emotional shift. Nothing raises stakes or invites the viewer to stay for a payoff beyond a duration recommendation, so retention depends entirely on visuals rather than the words.",
+      "metrics": [
+        {
+          "name": "direct_address_per_100w",
+          "tier": "core",
+          "raw_value": 0.0,
+          "normalized_score": 0.625,
+          "unit": "per_100_words",
+          "details": "Frequency of second-person audience address (you/your)."
+        },
+        {
+          "name": "sentence_length_cv",
+          "tier": "core",
+          "raw_value": 0.1361,
+          "normalized_score": 0.6745714285714286,
+          "unit": "cv",
+          "details": "Coefficient of variation in sentence lengths."
+        },
+        {
+          "name": "retention_interest_rating",
+          "tier": "llm",
+          "raw_value": 2,
+          "normalized_score": 0.25,
+          "unit": "1-5",
+          "details": "There is a curiosity gap ('what is the compact option?') that is closed within the first few seconds, and after that the script is a steady list of practical facts with no tension, surprise, or emotional shift. Nothing raises stakes or invites the viewer to stay for a payoff beyond a duration recommendation, so retention depends entirely on visuals rather than the words."
+        },
+        {
+          "name": "has_curiosity_gap",
+          "tier": "llm",
+          "raw_value": true,
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        }
+      ]
+    },
+    "ending_loop": {
+      "criterion_id": "ending_loop",
+      "display_name": "Ending & Loop Strength",
+      "category": "narrative",
+      "normalized_score": 0.25,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "The final line ('two to three days is the recommended pace for exploring without rushing') is a practical footnote that trails off rather than landing. There is no summary, no call to action, and no callback to the Ring Road setup, so the video ends on a soft informational note that could be mistaken for a cut-off mid-thought.",
+      "metrics": [
+        {
+          "name": "has_cta",
+          "tier": "core",
+          "raw_value": false,
+          "normalized_score": 0.5,
+          "unit": null,
+          "details": "CTA phrases detected (0.5 baseline when absent, since loop endings omit CTAs)."
+        },
+        {
+          "name": "final_line_complete",
+          "tier": "core",
+          "raw_value": true,
+          "normalized_score": 1.0,
+          "unit": null,
+          "details": "Final point has 21 words and terminal punctuation=True."
+        },
+        {
+          "name": "final_to_hook_semantic_similarity",
+          "tier": "ml",
+          "raw_value": 0.5586,
+          "normalized_score": null,
+          "unit": "cosine",
+          "details": "Diagnostic embedding similarity between final point and opening hook."
+        },
+        {
+          "name": "wrap_up_loop_rating",
+          "tier": "llm",
+          "raw_value": 2,
+          "normalized_score": 0.25,
+          "unit": "1-5",
+          "details": "The final line ('two to three days is the recommended pace for exploring without rushing') is a practical footnote that trails off rather than landing. There is no summary, no call to action, and no callback to the Ring Road setup, so the video ends on a soft informational note that could be mistaken for a cut-off mid-thought."
+        },
+        {
+          "name": "feels_abrupt",
+          "tier": "llm",
+          "raw_value": true,
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        }
+      ]
+    },
+    "clarity": {
+      "criterion_id": "clarity",
+      "display_name": "Clarity",
+      "category": "production",
+      "normalized_score": 0.7975333333333333,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "Sentences are short and mostly plain-spoken; a single listen yields the core message (South Iceland is the better first-time option, give it 2-3 days). Minor friction: 'more compact option' is an unnamed referent until point 1, and 'the South Coast works as a day trip' introduces a slightly different label for the same region, which could momentarily confuse.",
+      "metrics": [
+        {
+          "name": "flesch_kincaid_grade",
+          "tier": "core",
+          "raw_value": 8.72,
+          "normalized_score": 0.8199999999999998,
+          "unit": "grade",
+          "details": "Target grade band 4.0-8.0."
+        },
+        {
+          "name": "dale_chall_score",
+          "tier": "core",
+          "raw_value": 7.99,
+          "normalized_score": 0.8599999999999999,
+          "unit": "score",
+          "details": "Target <= 7.5."
+        },
+        {
+          "name": "difficult_word_ratio",
+          "tier": "core",
+          "raw_value": 0.2182,
+          "normalized_score": 0.5453333333333332,
+          "unit": "ratio",
+          "details": "Share of non-numeric difficult words (target <= 0.15)."
+        },
+        {
+          "name": "syllables_per_word",
+          "tier": "core",
+          "raw_value": 1.45,
+          "normalized_score": 1.0,
+          "unit": "syllables",
+          "details": "Target <= 1.6 syllables/word."
+        },
+        {
+          "name": "max_breath_group_words",
+          "tier": "core",
+          "raw_value": 13,
+          "normalized_score": 1.0,
+          "unit": "words",
+          "details": "Longest unpunctuated breath group (target <= 20 words)."
+        },
+        {
+          "name": "comprehension_rating",
+          "tier": "llm",
+          "raw_value": 4,
+          "normalized_score": 0.75,
+          "unit": "1-5",
+          "details": "Sentences are short and mostly plain-spoken; a single listen yields the core message (South Iceland is the better first-time option, give it 2-3 days). Minor friction: 'more compact option' is an unnamed referent until point 1, and 'the South Coast works as a day trip' introduces a slightly different label for the same region, which could momentarily confuse."
+        }
+      ]
+    },
+    "pacing": {
+      "criterion_id": "pacing",
+      "display_name": "Pacing & Duration Fit",
+      "category": "production",
+      "normalized_score": 0.6810666666666667,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "The content is very short — roughly 15-20 seconds of speech — so it likely undershoots a 30-45 second target and would need expansion. Within what's there, pacing is even and unhurried, but the two points are unbalanced in substance: point 1 carries the actual recommendation while point 2 is a single duration aside, leaving the middle feeling thin.",
+      "metrics": [
+        {
+          "name": "total_words",
+          "tier": "core",
+          "raw_value": 55,
+          "normalized_score": null,
+          "unit": "words",
+          "details": null
+        },
+        {
+          "name": "estimated_duration_s",
+          "tier": "core",
+          "raw_value": 22.76,
+          "normalized_score": 0.5173333333333334,
+          "unit": "seconds",
+          "details": "Estimated at 145 WPM (target 30-45s)."
+        },
+        {
+          "name": "max_point_share",
+          "tier": "core",
+          "raw_value": 0.525,
+          "normalized_score": 1.0,
+          "unit": "ratio",
+          "details": "Largest single-point share of supporting body words (target <= 0.55)."
+        },
+        {
+          "name": "pacing_consistency_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": "The content is very short — roughly 15-20 seconds of speech — so it likely undershoots a 30-45 second target and would need expansion. Within what's there, pacing is even and unhurried, but the two points are unbalanced in substance: point 1 carries the actual recommendation while point 2 is a single duration aside, leaving the middle feeling thin."
+        }
+      ]
+    },
+    "spoken_naturalness": {
+      "criterion_id": "spoken_naturalness",
+      "display_name": "Spoken Naturalness",
+      "category": "production",
+      "normalized_score": 0.5,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "Most lines are readable aloud, but several are written rather than spoken: 'reaches remote regions,' 'has the highest concentration of the country's best-known attractions,' and 'is the recommended pace for exploring without rushing' are formal, essay-like constructions. A creator would more naturally say 'most of Iceland's famous sights are down south' and 'two or three days so you're not rushing.'",
+      "metrics": [
+        {
+          "name": "contraction_per_100w",
+          "tier": "core",
+          "raw_value": 0.0,
+          "normalized_score": 0.0,
+          "unit": "per_100_words",
+          "details": "Frequency of spoken contractions."
+        },
+        {
+          "name": "avg_clause_words",
+          "tier": "core",
+          "raw_value": 7.43,
+          "normalized_score": 1.0,
+          "unit": "words",
+          "details": "Average words per spoken clause (target 6-14)."
+        },
+        {
+          "name": "tongue_twister_density",
+          "tier": "core",
+          "raw_value": 0.0,
+          "normalized_score": 1.0,
+          "unit": "per_100_words",
+          "details": "Adjacent sibilant or heavy consonant-cluster pairs per 100 words."
+        },
+        {
+          "name": "conversational_tone_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": "Most lines are readable aloud, but several are written rather than spoken: 'reaches remote regions,' 'has the highest concentration of the country's best-known attractions,' and 'is the recommended pace for exploring without rushing' are formal, essay-like constructions. A creator would more naturally say 'most of Iceland's famous sights are down south' and 'two or three days so you're not rushing.'"
+        }
+      ]
+    },
+    "visualizability": {
+      "criterion_id": "visualizability",
+      "display_name": "Visualizability",
+      "category": "production",
+      "normalized_score": 0.75,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "Iceland is inherently visual: Ring Road driving shots, remote highland scenery, then South Coast waterfalls, black sand beaches, and glacier lookouts map cleanly onto each line. On-screen text could reinforce the '2-3 days' recommendation. Density is moderate rather than high — the script names no specific landmarks, so the editor must supply the specifics themselves.",
+      "metrics": [
+        {
+          "name": "visual_cue_per_100w",
+          "tier": "core",
+          "raw_value": 0.0,
+          "normalized_score": 0.0,
+          "unit": "per_100_words",
+          "details": "Concrete visual-cue and physical-action keywords per 100 words."
+        },
+        {
+          "name": "broll_density_rating",
+          "tier": "llm",
+          "raw_value": 4,
+          "normalized_score": 0.75,
+          "unit": "1-5",
+          "details": null
+        },
+        {
+          "name": "visual_alignment_rating",
+          "tier": "llm",
+          "raw_value": 4,
+          "normalized_score": 0.75,
+          "unit": "1-5",
+          "details": "Iceland is inherently visual: Ring Road driving shots, remote highland scenery, then South Coast waterfalls, black sand beaches, and glacier lookouts map cleanly onto each line. On-screen text could reinforce the '2-3 days' recommendation. Density is moderate rather than high — the script names no specific landmarks, so the editor must supply the specifics themselves."
+        }
+      ]
+    }
+  },
+  "llm_telemetry": [
+    {
+      "pass_name": "source_grounded",
+      "provider": "openai_compatible",
+      "model": "qwen4-35b-a3b",
+      "latency_ms": 6035.91,
+      "input_tokens": 2359,
+      "output_tokens": 944,
+      "retries": 0,
+      "salvaged_criteria": [],
+      "error": null
+    },
+    {
+      "pass_name": "script_craft",
+      "provider": "openai_compatible",
+      "model": "qwen4-35b-a3b",
+      "latency_ms": 16064.87,
+      "input_tokens": 1983,
+      "output_tokens": 1520,
+      "retries": 0,
+      "salvaged_criteria": [],
+      "error": null
+    }
+  ],
+  "warnings": [],
+  "evaluated_count": 11,
+  "skipped_count": 0,
+  "degraded_count": 0
+}

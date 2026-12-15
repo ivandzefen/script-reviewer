@@ -1,0 +1,664 @@
+{
+  "schema_version": "1.1.0",
+  "package_version": "0.2.0",
+  "rubric_version": "1.0.0",
+  "overall_score": 0.6129341948051947,
+  "criteria": {
+    "accuracy": {
+      "criterion_id": "accuracy",
+      "display_name": "Accuracy",
+      "category": "fidelity",
+      "normalized_score": 0.6632665,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "Points 2-5 are direct, accurate paraphrases of the source: the differing perceptions of liberty and morality in Kino's Journey, the Nautilus-driven underwater exploration and Neo-Atlantis conflict in Nadia, Goku's encounters with magical creatures and martial artists in the original Dragon Ball, and One Piece's islands each having their own culture and history. The hook's framing question matches the source's thesis that the journey/relationship outweighs the destination ('their relationship is more important than their initial agreement'). The only fidelity gap is Point 1, which supplies the anime title and two character names absent from the excerpt; the substantive claim about the bond superseding the agreement is faithful, so the gap is a minor extrapolation rather than a distortion.",
+      "metrics": [
+        {
+          "name": "number_date_overlap_ratio",
+          "tier": "core",
+          "raw_value": 1.0,
+          "normalized_score": null,
+          "unit": "ratio",
+          "details": "No numeric values or dates in script."
+        },
+        {
+          "name": "source_semantic_similarity",
+          "tier": "ml",
+          "raw_value": 0.6793,
+          "normalized_score": null,
+          "unit": "cosine",
+          "details": "Diagnostic baseline only; paired with NLI entailment."
+        },
+        {
+          "name": "nli_entailment_score",
+          "tier": "ml",
+          "raw_value": 0.5022,
+          "normalized_score": 0.50219,
+          "unit": "score",
+          "details": "Mean NLI entailment over top-k retrieved source_text chunks."
+        },
+        {
+          "name": "atomic_claims",
+          "tier": "llm",
+          "raw_value": [
+            "Hook implies the source argues that an anime journey can matter more than reaching its destination (framing question, not a factual assertion).",
+            "In Samurai Champloo, Fuu's journey with Mugen and Jin makes their bond more important than their initial agreement.",
+            "Kino's Journey explores countries with differing ideas of liberty and morality.",
+            "Nadia: The Secret of Blue Water takes Jean and Nadia underwater and into a struggle against Neo-Atlantis.",
+            "Dragon Ball sends Goku into an unfamiliar world where he meets magical creatures and martial artists.",
+            "In One Piece, each island has its own culture and history, giving the Straw Hats new experiences."
+          ],
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        },
+        {
+          "name": "unsupported_claims",
+          "tier": "llm",
+          "raw_value": [
+            "Point 1 names the anime 'Samurai Champloo' and the characters 'Fuu' and 'Jin'; the source excerpt only references 'Mugen' and unnamed 'travel companions' (the title and the other two names are plausible external knowledge but not stated in the source text)."
+          ],
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        },
+        {
+          "name": "fidelity_rating",
+          "tier": "llm",
+          "raw_value": 4,
+          "normalized_score": 0.75,
+          "unit": "1-5",
+          "details": "Points 2-5 are direct, accurate paraphrases of the source: the differing perceptions of liberty and morality in Kino's Journey, the Nautilus-driven underwater exploration and Neo-Atlantis conflict in Nadia, Goku's encounters with magical creatures and martial artists in the original Dragon Ball, and One Piece's islands each having their own culture and history. The hook's framing question matches the source's thesis that the journey/relationship outweighs the destination ('their relationship is more important than their initial agreement'). The only fidelity gap is Point 1, which supplies the anime title and two character names absent from the excerpt; the substantive claim about the bond superseding the agreement is faithful, so the gap is a minor extrapolation rather than a distortion."
+        }
+      ]
+    },
+    "relevance": {
+      "criterion_id": "relevance",
+      "display_name": "Relevance",
+      "category": "fidelity",
+      "normalized_score": 0.91875,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "The hook captures the source's central organizing question (why the journey matters more than the destination), which is stated explicitly in the Samurai Champloo discussion and echoed in the Kino's Journey and One Piece sections. The five points cover all five anime the source discusses and each picks up a distinguishing idea: the relationship-over-agreement theme, liberty/morality relativism, the Nautilus/Neo-Atlantis arc, Goku's discovery of an unknown world, and One Piece's per-island culture and history. Some notable supporting details are dropped (Kino's three-day stays and her observer personality, the Island Arc production dip, Toriyama's humor, the Skypiea/Noland example, the crew's individual ambitions), so salience is high but not complete. There is no redundancy or padding: every line adds distinct, on-topic information, and the 'Recommended For You' boilerplate is correctly excluded.",
+      "metrics": [
+        {
+          "name": "source_content_overlap",
+          "tier": "core",
+          "raw_value": 0.7143,
+          "normalized_score": null,
+          "unit": "ratio",
+          "details": "Share of script content words present in source_text."
+        },
+        {
+          "name": "bigram_redundancy_ratio",
+          "tier": "core",
+          "raw_value": 0.0,
+          "normalized_score": null,
+          "unit": "ratio",
+          "details": "Share of repeated bigrams inside the script."
+        },
+        {
+          "name": "source_key_chunk_recall",
+          "tier": "ml",
+          "raw_value": 1.0,
+          "normalized_score": 1.0,
+          "unit": "ratio",
+          "details": "Share of source_text chunks semantically covered (cosine >= 0.55)."
+        },
+        {
+          "name": "semantic_redundancy",
+          "tier": "ml",
+          "raw_value": 0.5004,
+          "normalized_score": 1.0,
+          "unit": "cosine",
+          "details": "Mean pairwise cosine similarity across supporting points."
+        },
+        {
+          "name": "salience_rating",
+          "tier": "llm",
+          "raw_value": 4,
+          "normalized_score": 0.75,
+          "unit": "1-5",
+          "details": null
+        },
+        {
+          "name": "filler_rating",
+          "tier": "llm",
+          "raw_value": 5,
+          "normalized_score": 1.0,
+          "unit": "1-5",
+          "details": "The hook captures the source's central organizing question (why the journey matters more than the destination), which is stated explicitly in the Samurai Champloo discussion and echoed in the Kino's Journey and One Piece sections. The five points cover all five anime the source discusses and each picks up a distinguishing idea: the relationship-over-agreement theme, liberty/morality relativism, the Nautilus/Neo-Atlantis arc, Goku's discovery of an unknown world, and One Piece's per-island culture and history. Some notable supporting details are dropped (Kino's three-day stays and her observer personality, the Island Arc production dip, Toriyama's humor, the Skypiea/Noland example, the crew's individual ambitions), so salience is high but not complete. There is no redundancy or padding: every line adds distinct, on-topic information, and the 'Recommended For You' boilerplate is correctly excluded."
+        }
+      ]
+    },
+    "hook_effectiveness": {
+      "criterion_id": "hook_effectiveness",
+      "display_name": "Hook Effectiveness",
+      "category": "narrative",
+      "normalized_score": 0.5583333333333333,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "A clean, direct question aimed at a defined niche (anime fans), which is serviceable but a very common short-video opener. It contains no concrete image, no named title, and no surprising claim, so it doesn't stop the scroll for a non-fan and only mildly intrigues a fan. 'What makes X matter more than Y' is a familiar template rather than a fresh angle.",
+      "metrics": [
+        {
+          "name": "hook_word_count",
+          "tier": "core",
+          "raw_value": 11,
+          "normalized_score": 1.0,
+          "unit": "words",
+          "details": "Target <= 15 words."
+        },
+        {
+          "name": "time_to_hook_s",
+          "tier": "core",
+          "raw_value": 4.55,
+          "normalized_score": 0.4833333333333334,
+          "unit": "seconds",
+          "details": "Estimated at 145 WPM (target <= 3.0s)."
+        },
+        {
+          "name": "is_question_hook",
+          "tier": "core",
+          "raw_value": true,
+          "normalized_score": null,
+          "unit": null,
+          "details": "Diagnostic check for question-style hook."
+        },
+        {
+          "name": "zero_shot_hook_pattern",
+          "tier": "ml",
+          "raw_value": "question",
+          "normalized_score": null,
+          "unit": null,
+          "details": "Zero-shot NLI hook pattern classification (entailment=0.97)."
+        },
+        {
+          "name": "scroll_stop_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": null
+        },
+        {
+          "name": "novelty_specificity_rating",
+          "tier": "llm",
+          "raw_value": 2,
+          "normalized_score": 0.25,
+          "unit": "1-5",
+          "details": null
+        },
+        {
+          "name": "hook_pattern",
+          "tier": "llm",
+          "raw_value": "question",
+          "normalized_score": null,
+          "unit": null,
+          "details": "A clean, direct question aimed at a defined niche (anime fans), which is serviceable but a very common short-video opener. It contains no concrete image, no named title, and no surprising claim, so it doesn't stop the scroll for a non-fan and only mildly intrigues a fan. 'What makes X matter more than Y' is a familiar template rather than a fresh angle."
+        }
+      ]
+    },
+    "payoff": {
+      "criterion_id": "payoff",
+      "display_name": "Payoff",
+      "category": "narrative",
+      "normalized_score": 0.5007524999999999,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "The hook asks 'what makes' a journey matter more than the destination — i.e., it promises a reason or mechanism. The points instead deliver a list of five shows that feature journeys, mostly summarizing plot (Fuu traveling with Mugen and Jin, Nadia going underwater, Goku entering a new world) rather than articulating why the journey outweighs the arrival. Only the Samurai Champloo line ('bond more important than their agreement') and the One Piece/Kino lines about culture and liberty gesture at an answer, and the script never states a unifying thesis. The viewer gets examples, not a resolution.",
+      "metrics": [
+        {
+          "name": "hook_has_question",
+          "tier": "core",
+          "raw_value": true,
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        },
+        {
+          "name": "hook_body_lexical_overlap",
+          "tier": "core",
+          "raw_value": 0.4286,
+          "normalized_score": null,
+          "unit": "ratio",
+          "details": "Diagnostic lexical overlap between hook and supporting points."
+        },
+        {
+          "name": "hook_body_semantic_alignment",
+          "tier": "ml",
+          "raw_value": 0.625,
+          "normalized_score": 1.0,
+          "unit": "cosine",
+          "details": "Max cosine similarity between hook and supporting points."
+        },
+        {
+          "name": "hook_payoff_nli_entailment",
+          "tier": "ml",
+          "raw_value": 0.0043,
+          "normalized_score": 0.004300000000000026,
+          "unit": "score",
+          "details": "Local NLI check of whether points deliver on the hook."
+        },
+        {
+          "name": "promise_resolved",
+          "tier": "llm",
+          "raw_value": false,
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        },
+        {
+          "name": "payoff_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": "The hook asks 'what makes' a journey matter more than the destination — i.e., it promises a reason or mechanism. The points instead deliver a list of five shows that feature journeys, mostly summarizing plot (Fuu traveling with Mugen and Jin, Nadia going underwater, Goku entering a new world) rather than articulating why the journey outweighs the arrival. Only the Samurai Champloo line ('bond more important than their agreement') and the One Piece/Kino lines about culture and liberty gesture at an answer, and the script never states a unifying thesis. The viewer gets examples, not a resolution."
+        }
+      ]
+    },
+    "flow": {
+      "criterion_id": "flow",
+      "display_name": "Flow",
+      "category": "narrative",
+      "normalized_score": 0.5625,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "The hook moves into the list without any bridge — no 'here are five shows that prove it' or similar connective line — so the first point lands abruptly. The five points are parallel and loosely ordered (no escalation, no contrast, no grouping by theme), and each is a self-contained sentence with no hand-off to the next. There is a mild thematic drift from interpersonal bonds to philosophical inquiry to pure adventure, but nothing builds toward a conclusion.",
+      "metrics": [
+        {
+          "name": "adjacent_point_jaccard",
+          "tier": "core",
+          "raw_value": 0.0139,
+          "normalized_score": 0.6556,
+          "unit": "jaccard",
+          "details": "Mean non-stopword Jaccard continuity across adjacent points."
+        },
+        {
+          "name": "discourse_marker_ratio",
+          "tier": "core",
+          "raw_value": 0.0,
+          "normalized_score": 0.5714285714285714,
+          "unit": "ratio",
+          "details": "Share of supporting points containing explicit transition markers."
+        },
+        {
+          "name": "adjacent_point_semantic_similarity",
+          "tier": "ml",
+          "raw_value": 0.493,
+          "normalized_score": 1.0,
+          "unit": "cosine",
+          "details": "Mean embedding similarity between consecutive supporting points."
+        },
+        {
+          "name": "logical_progression_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": null
+        },
+        {
+          "name": "narrative_arc_rating",
+          "tier": "llm",
+          "raw_value": 2,
+          "normalized_score": 0.25,
+          "unit": "1-5",
+          "details": "The hook moves into the list without any bridge — no 'here are five shows that prove it' or similar connective line — so the first point lands abruptly. The five points are parallel and loosely ordered (no escalation, no contrast, no grouping by theme), and each is a self-contained sentence with no hand-off to the next. There is a mild thematic drift from interpersonal bonds to philosophical inquiry to pure adventure, but nothing builds toward a conclusion."
+        }
+      ]
+    },
+    "engagement": {
+      "criterion_id": "engagement",
+      "display_name": "Engagement",
+      "category": "narrative",
+      "normalized_score": 0.5,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "The question creates a mild open loop, and the named titles (Samurai Champloo, Kino's Journey, One Piece) give fans recognizable anchors that can hold attention. But the format is a flat enumeration with no stakes, no tension, no emotional shift, and no reason to expect the fifth item to differ from the first. Each point is one sentence of summary, so momentum plateaus quickly and the video is easy to forget once it ends.",
+      "metrics": [
+        {
+          "name": "direct_address_per_100w",
+          "tier": "core",
+          "raw_value": 0.0,
+          "normalized_score": 0.625,
+          "unit": "per_100_words",
+          "details": "Frequency of second-person audience address (you/your)."
+        },
+        {
+          "name": "sentence_length_cv",
+          "tier": "core",
+          "raw_value": 0.2038,
+          "normalized_score": 0.868,
+          "unit": "cv",
+          "details": "Coefficient of variation in sentence lengths."
+        },
+        {
+          "name": "retention_interest_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": "The question creates a mild open loop, and the named titles (Samurai Champloo, Kino's Journey, One Piece) give fans recognizable anchors that can hold attention. But the format is a flat enumeration with no stakes, no tension, no emotional shift, and no reason to expect the fifth item to differ from the first. Each point is one sentence of summary, so momentum plateaus quickly and the video is easy to forget once it ends."
+        },
+        {
+          "name": "has_curiosity_gap",
+          "tier": "llm",
+          "raw_value": true,
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        }
+      ]
+    },
+    "ending_loop": {
+      "criterion_id": "ending_loop",
+      "display_name": "Ending & Loop Strength",
+      "category": "narrative",
+      "normalized_score": 0.25,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "ml",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "The final line about One Piece islands offering 'new experiences for the Straw Hats' is just another list item; it neither answers the opening question, restates a thesis, nor loops back to the hook's framing. There is no closing beat, no takeaway, and no prompt to comment or follow, so the video simply stops after the fifth example.",
+      "metrics": [
+        {
+          "name": "has_cta",
+          "tier": "core",
+          "raw_value": false,
+          "normalized_score": 0.5,
+          "unit": null,
+          "details": "CTA phrases detected (0.5 baseline when absent, since loop endings omit CTAs)."
+        },
+        {
+          "name": "final_line_complete",
+          "tier": "core",
+          "raw_value": true,
+          "normalized_score": 1.0,
+          "unit": null,
+          "details": "Final point has 18 words and terminal punctuation=True."
+        },
+        {
+          "name": "final_to_hook_semantic_similarity",
+          "tier": "ml",
+          "raw_value": 0.4707,
+          "normalized_score": null,
+          "unit": "cosine",
+          "details": "Diagnostic embedding similarity between final point and opening hook."
+        },
+        {
+          "name": "wrap_up_loop_rating",
+          "tier": "llm",
+          "raw_value": 2,
+          "normalized_score": 0.25,
+          "unit": "1-5",
+          "details": "The final line about One Piece islands offering 'new experiences for the Straw Hats' is just another list item; it neither answers the opening question, restates a thesis, nor loops back to the hook's framing. There is no closing beat, no takeaway, and no prompt to comment or follow, so the video simply stops after the fifth example."
+        },
+        {
+          "name": "feels_abrupt",
+          "tier": "llm",
+          "raw_value": true,
+          "normalized_score": null,
+          "unit": null,
+          "details": null
+        }
+      ]
+    },
+    "clarity": {
+      "criterion_id": "clarity",
+      "display_name": "Clarity",
+      "category": "production",
+      "normalized_score": 0.6886738095238095,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "Sentences are short and mostly plain, and the core idea (journey vs. destination) is easy to grasp on one listen. Minor friction: 'Neo-Atlantis' and 'their bond more important than their agreement' are slightly opaque without context, and viewers unfamiliar with the titles get only vague signals. No dense nesting or ambiguous pronouns that break comprehension.",
+      "metrics": [
+        {
+          "name": "flesch_kincaid_grade",
+          "tier": "core",
+          "raw_value": 10.61,
+          "normalized_score": 0.34750000000000014,
+          "unit": "grade",
+          "details": "Target grade band 4.0-8.0."
+        },
+        {
+          "name": "dale_chall_score",
+          "tier": "core",
+          "raw_value": 8.45,
+          "normalized_score": 0.7285714285714288,
+          "unit": "score",
+          "details": "Target <= 7.5."
+        },
+        {
+          "name": "difficult_word_ratio",
+          "tier": "core",
+          "raw_value": 0.2584,
+          "normalized_score": 0.2773333333333331,
+          "unit": "ratio",
+          "details": "Share of non-numeric difficult words (target <= 0.15)."
+        },
+        {
+          "name": "syllables_per_word",
+          "tier": "core",
+          "raw_value": 1.73,
+          "normalized_score": 0.7833333333333334,
+          "unit": "syllables",
+          "details": "Target <= 1.6 syllables/word."
+        },
+        {
+          "name": "max_breath_group_words",
+          "tier": "core",
+          "raw_value": 17,
+          "normalized_score": 1.0,
+          "unit": "words",
+          "details": "Longest unpunctuated breath group (target <= 20 words)."
+        },
+        {
+          "name": "comprehension_rating",
+          "tier": "llm",
+          "raw_value": 4,
+          "normalized_score": 0.75,
+          "unit": "1-5",
+          "details": "Sentences are short and mostly plain, and the core idea (journey vs. destination) is easy to grasp on one listen. Minor friction: 'Neo-Atlantis' and 'their bond more important than their agreement' are slightly opaque without context, and viewers unfamiliar with the titles get only vague signals. No dense nesting or ambiguous pronouns that break comprehension."
+        }
+      ]
+    },
+    "pacing": {
+      "criterion_id": "pacing",
+      "display_name": "Pacing & Duration Fit",
+      "category": "production",
+      "normalized_score": 0.85,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "Five one-sentence points plus a hook fits comfortably in roughly 30-40 seconds, so duration is fine. However, the points are uneven in substance: Samurai Champloo and Kino's Journey carry an actual idea, while Nadia and Dragon Ball are thin plot summaries that burn time without adding weight. The rhythm is a monotonous list of equal-length beats with no acceleration or pause for emphasis.",
+      "metrics": [
+        {
+          "name": "total_words",
+          "tier": "core",
+          "raw_value": 89,
+          "normalized_score": null,
+          "unit": "words",
+          "details": null
+        },
+        {
+          "name": "estimated_duration_s",
+          "tier": "core",
+          "raw_value": 36.83,
+          "normalized_score": 1.0,
+          "unit": "seconds",
+          "details": "Estimated at 145 WPM (target 30-45s)."
+        },
+        {
+          "name": "max_point_share",
+          "tier": "core",
+          "raw_value": 0.2308,
+          "normalized_score": 1.0,
+          "unit": "ratio",
+          "details": "Largest single-point share of supporting body words (target <= 0.55)."
+        },
+        {
+          "name": "pacing_consistency_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": "Five one-sentence points plus a hook fits comfortably in roughly 30-40 seconds, so duration is fine. However, the points are uneven in substance: Samurai Champloo and Kino's Journey carry an actual idea, while Nadia and Dragon Ball are thin plot summaries that burn time without adding weight. The rhythm is a monotonous list of equal-length beats with no acceleration or pause for emphasis."
+        }
+      ]
+    },
+    "spoken_naturalness": {
+      "criterion_id": "spoken_naturalness",
+      "display_name": "Spoken Naturalness",
+      "category": "production",
+      "normalized_score": 0.5,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "Most lines are readable aloud, but several read like written summaries rather than speech: 'explores countries with different ideas of liberty and morality' and 'takes Jean and Nadia underwater and into a struggle against Neo-Atlantis' are essay-flavored and abstract. The repeated 'In X, ... / X sends ...' construction across five items sounds like a listicle being read off a page, with no conversational asides or direct address to the viewer.",
+      "metrics": [
+        {
+          "name": "contraction_per_100w",
+          "tier": "core",
+          "raw_value": 0.0,
+          "normalized_score": 0.0,
+          "unit": "per_100_words",
+          "details": "Frequency of spoken contractions."
+        },
+        {
+          "name": "avg_clause_words",
+          "tier": "core",
+          "raw_value": 4.88,
+          "normalized_score": 0.86,
+          "unit": "words",
+          "details": "Average words per spoken clause (target 6-14)."
+        },
+        {
+          "name": "tongue_twister_density",
+          "tier": "core",
+          "raw_value": 3.37,
+          "normalized_score": 0.6575,
+          "unit": "per_100_words",
+          "details": "Adjacent sibilant or heavy consonant-cluster pairs per 100 words."
+        },
+        {
+          "name": "conversational_tone_rating",
+          "tier": "llm",
+          "raw_value": 3,
+          "normalized_score": 0.5,
+          "unit": "1-5",
+          "details": "Most lines are readable aloud, but several read like written summaries rather than speech: 'explores countries with different ideas of liberty and morality' and 'takes Jean and Nadia underwater and into a struggle against Neo-Atlantis' are essay-flavored and abstract. The repeated 'In X, ... / X sends ...' construction across five items sounds like a listicle being read off a page, with no conversational asides or direct address to the viewer."
+        }
+      ]
+    },
+    "visualizability": {
+      "criterion_id": "visualizability",
+      "display_name": "Visualizability",
+      "category": "production",
+      "normalized_score": 0.75,
+      "status": "complete",
+      "executed_tiers": [
+        "core",
+        "llm"
+      ],
+      "skipped_tiers": {},
+      "summary": "Every point names a specific, visually rich series, so an editor has immediate clip material: travel shots for Champloo, country vignettes for Kino's Journey, underwater Neo-Atlantis imagery, Goku's wilderness, and island-hopping for One Piece. That yields frequent, easy scene changes. Alignment is imperfect because the script describes themes (liberty, morality, bond vs. agreement) rather than concrete images, so much of the visual work has to be inferred, and the hook itself has no visual anchor.",
+      "metrics": [
+        {
+          "name": "visual_cue_per_100w",
+          "tier": "core",
+          "raw_value": 2.25,
+          "normalized_score": 0.75,
+          "unit": "per_100_words",
+          "details": "Concrete visual-cue and physical-action keywords per 100 words."
+        },
+        {
+          "name": "broll_density_rating",
+          "tier": "llm",
+          "raw_value": 4,
+          "normalized_score": 0.75,
+          "unit": "1-5",
+          "details": null
+        },
+        {
+          "name": "visual_alignment_rating",
+          "tier": "llm",
+          "raw_value": 4,
+          "normalized_score": 0.75,
+          "unit": "1-5",
+          "details": "Every point names a specific, visually rich series, so an editor has immediate clip material: travel shots for Champloo, country vignettes for Kino's Journey, underwater Neo-Atlantis imagery, Goku's wilderness, and island-hopping for One Piece. That yields frequent, easy scene changes. Alignment is imperfect because the script describes themes (liberty, morality, bond vs. agreement) rather than concrete images, so much of the visual work has to be inferred, and the hook itself has no visual anchor."
+        }
+      ]
+    }
+  },
+  "llm_telemetry": [
+    {
+      "pass_name": "source_grounded",
+      "provider": "openai_compatible",
+      "model": "qwen4-35b-a3b",
+      "latency_ms": 8286.88,
+      "input_tokens": 1685,
+      "output_tokens": 1212,
+      "retries": 0,
+      "salvaged_criteria": [],
+      "error": null
+    },
+    {
+      "pass_name": "script_craft",
+      "provider": "openai_compatible",
+      "model": "qwen4-35b-a3b",
+      "latency_ms": 18828.59,
+      "input_tokens": 2037,
+      "output_tokens": 1538,
+      "retries": 0,
+      "salvaged_criteria": [],
+      "error": null
+    }
+  ],
+  "warnings": [],
+  "evaluated_count": 11,
+  "skipped_count": 0,
+  "degraded_count": 0
+}

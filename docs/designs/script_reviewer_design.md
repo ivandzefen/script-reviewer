@@ -1,8 +1,8 @@
 # Short-Form Video Script Reviewer (`script-reviewer`)
 
 *   **Author:** ivan
-*   **Status:** Proposed
-*   **Date:** 2026-12-13
+*   **Status:** Implemented (v2 — `0.2.0`, `schema_version = "1.1.0"`)
+*   **Date:** 2026-12-16
 
 --------------------------------------------------------------------------------
 
@@ -25,7 +25,7 @@ Manual review is slow and inconsistent across editors, while ad-hoc LLM prompts 
 *   **Dual interface over one schema:** Provide both a Python 3.13 library API (sync and async) and a `script-reviewer` CLI backed by a single typed `EvaluationReport` schema.
 *   **Complete 11-criterion coverage:** Implement all 11 criteria from [script evaluation for short video.md](../../script%20evaluation%20for%20short%20video.md) with independently defined evaluators that can run individually or in any selected subset.
 *   **Provider-agnostic LLM judging:** Support any OpenAI-compatible endpoint alongside OpenAI, Anthropic (Claude), and Google (Gemini) for LLM-as-a-Judge evaluation, using a two-pass bundle that avoids repeating long `source_text` across unrelated criteria.
-*   **Lightweight base install:** Ship v1 with pure-Python heuristics and API-backed LLM judging only, keeping core dependencies minimal and reserving local ONNX ML models for v2.
+*   **Lightweight base install with optional ONNX `[ml]` tier:** Core package depends only on pure-Python/lightweight libraries (`pydantic`, `pydantic-ai-slim`, `typer`, `rich`, `textstat`), while optional local ONNX embeddings (`fastembed`) and quantized DeBERTa-v3 NLI (`onnxruntime`) live behind `[ml]` with zero `torch` or `spaCy` dependencies.
 *   **Abstention-aware, comparable scoring:** Normalize criterion scores to `0.0–1.0` (higher is better) and pair every score with execution status (`complete`, `degraded`, or `skipped`) plus executed and skipped tiers—abstaining (`score=None`) when a criterion's minimum signal floor is not met rather than emitting proxy scores.
 *   **Progressive detail without a UI:** Show a compact normalized-score summary by default and expose raw metrics, per-metric tiers, and judge reasoning via CLI flags (`--verbose`/`--raw`, `--criterion`, `--format json`) and nested Python report objects.
 *   **Language isolation for future expansion:** Focus v1 on English scripts while isolating English-specific wordlists, readability helpers, and speaking-rate defaults in a dedicated `en` module so additional languages can be added without rewriting evaluators.
@@ -36,8 +36,7 @@ Manual review is slow and inconsistent across editors, while ad-hoc LLM prompts 
 *   **Script generation or rewriting:** The tool evaluates scripts and reports diagnostics; it does not rewrite or generate scripts.
 *   **Persistence or batch history:** No database, run history store, or batch job queue.
 *   **Interactive UI or TUI:** No web app, desktop app, or interactive terminal UI; CLI output stays pipe-friendly and scriptable.
-*   **Non-English heuristics in v1:** Only the English module isolation boundary is in scope for v1; non-English locales fail during input validation with `UnsupportedLanguageError`.
-*   **Local ML models (`[ml]`) in v1:** Embeddings, NLI entailment, and NER are deferred to v2 after v1 calibration.
+*   **Non-English heuristics:** Only the English module isolation boundary is in scope; non-English locales fail during input validation with `UnsupportedLanguageError`.
 *   **Raw script segmentation:** Callers provide pre-split `hook`, `points`, and optional `source_text`; the tool does not parse unstructured prose into hook/points.
 
 ## Open Questions
@@ -285,11 +284,17 @@ English-specific constants and helpers live in `script_reviewer.languages.en` (`
 *   [Brainstorm RFC](./script_reviewer.md): Design review notes and resolved architectural decisions.
 *   [pyproject.toml](../../pyproject.toml): Python 3.13 (`uv_build`) package configuration.
 
+## v2 Extension: Optional ONNX `[ml]` Tier (Implemented in `0.2.0`)
+
+*   **Schema & Models (`schema_version = "1.1.0"`):** Extended `Tier` to `Literal["core", "ml", "llm"]`, added `MLConfig` (`embedding_model="BAAI/bge-small-en-v1.5"`, `nli_model="Xenova/nli-deberta-v3-small"`, `chunk_size_words=120`, `chunk_overlap_words=20`, `top_k_chunks=3`) and `NLIScores`, and added `supports_ml: bool` to `EvaluatorMeta`.
+*   **Lazy ONNX Backend (`src/script_reviewer/ml/`):** Added `MLBackend` protocol, pure-Python `chunk_text` and `cosine_similarity` helpers, and `OnnxMLBackend` (`fastembed` + `onnxruntime` + `tokenizers` + `huggingface-hub`, `max_length=512` truncation, dynamic `id2label` mapping) gated behind `[ml]` (`uv sync --extra ml`).
+*   **Batched Context & Thread Offloading:** Extended `EvalContext` with lazy batched `hook_embedding`/`point_embeddings` and chunked `source_chunk_embeddings` + `top_source_chunks()`. `ScriptReviewer.aevaluate()` offloads CPU ONNX inference via `asyncio.to_thread()` concurrently with LLM judge passes and isolates `ml_error` failures without dropping core or LLM results.
+*   **Upgraded Evaluators & CLI:** Added `evaluate_ml()` across `accuracy` (chunked NLI entailment + cosine baseline), `relevance` (source-chunk recall + semantic redundancy), `hook_effectiveness` (zero-shot NLI hook pattern), `payoff` (hook-to-body alignment + NLI entailment), `flow` (adjacent-point embedding similarity), and `ending_loop` (final-to-hook embedding similarity). Added CLI flags `--no-ml` and `--ml`.
+
 ## Future Improvements
 
-*   **v2 Optional `[ml]` Extra (ONNX):** Extend `EvalContext` and `Tier` (`"ml"`) using `onnxruntime`, `fastembed`, and a quantized DeBERTa-v3 NLI model with sentence chunking + top-k retrieval over `source_text` (avoiding 512-token truncation) to support offline semantic scoring for `accuracy`, `relevance`, `payoff`, and `flow`.
 *   **Additional Language Packs:** Introduce a `LanguagePack` protocol and non-English implementations (e.g., Spanish, French, Japanese) when a second concrete language is needed.
-*   **Empirical Weight Calibration:** Calibrate per-metric normalization curves and `core`/`llm` blending weights against a labeled dataset of human-reviewed short-form scripts.
+*   **Empirical Weight Calibration:** Calibrate per-metric normalization curves and `core`/`ml`/`llm` blending weights against a labeled dataset of human-reviewed short-form scripts.
 
 --------------------------------------------------------------------------------
 

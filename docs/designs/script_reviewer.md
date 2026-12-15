@@ -2,6 +2,7 @@
 
 * **Author:** ivan
 * **Date:** 2026-12-13
+* **Status:** Historical Brainstorm RFC — superseded by implemented v2 (`0.2.0`) in [script_reviewer_design.md](./script_reviewer_design.md) and [design_and_verification.md](../design_and_verification.md) (including the optional ONNX `[ml]` extra).
 
 ## Overview
 

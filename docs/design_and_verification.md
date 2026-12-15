@@ -3,7 +3,7 @@
 This document traces the full chain behind `script-reviewer`:
 
 1. **Criteria for a Good Script** — what makes a 30–45 second vertical video script effective.
-2. **Evaluation Logic & Method** — how each criterion is operationalized into deterministic heuristics, bundled LLM-as-a-Judge rubrics, normalization math, and abstention/degradation rules.
+2. **Evaluation Logic & Method** — how each criterion is operationalized across deterministic pure-Python heuristics (`core`), optional local ONNX embeddings/NLI (`ml`), and bundled LLM-as-a-Judge rubrics (`llm`), plus normalization math and abstention/degradation rules.
 3. **Verification** — how we verified correctness, resilience, and real-world judgment quality through static analysis, automated unit/integration tests, and live end-to-end testing against a real LLM endpoint.
 
 ---
@@ -43,23 +43,26 @@ Rather than hardcoding 11 separate LLM prompts (which repeats long `source_text`
 
 ```mermaid
 flowchart TD
-    Input["ScriptInput (hook, points, optional source_text)"] --> Context["EvalContext (immutable, lazy-memoized words/sentences)"]
+    Input["ScriptInput (hook, points, optional source_text)"] --> Context["EvalContext (immutable, lazy-memoized words, sentences, batched embeddings, chunked source)"]
     Context --> Evaluators["11 Independent Evaluators (zero cross-imports)"]
     Evaluators --> Core["Tier 1: Pure-Python Core Metrics (<20ms)"]
-    Evaluators --> Specs["Declarative JudgeSpecs (rubric + Pydantic schema)"]
+    Evaluators --> ML["Tier 2: Optional Local ONNX [ml] (FastEmbed + quantized DeBERTa-v3 NLI via asyncio.to_thread)"]
+    Evaluators --> Specs["Tier 3: Declarative JudgeSpecs (rubric + Pydantic schema)"]
     Specs --> Coord["JudgeCoordinator (two concurrent passes)"]
     Coord --> Pass1["Pass 1: source_grounded (accuracy, relevance) — receives source_text + script"]
     Coord --> Pass2["Pass 2: script_craft (9 criteria) — receives script only"]
     Pass1 --> Provider["LLMProvider (pydantic-ai-slim: OpenAI, Anthropic, Google, OpenAI-compatible)"]
     Pass2 --> Provider
     Core --> Combine["Per-Evaluator combine(): normalize, blend, degrade, or abstain"]
+    ML --> Combine
     Provider --> Combine
-    Combine --> Report["EvaluationReport (0.0-1.0 scores, status, raw metrics, LLM telemetry)"]
+    Combine --> Report["EvaluationReport v1.1.0 (0.0-1.0 scores, status, tiers, raw metrics, LLM telemetry)"]
 ```
 
 Key architectural invariants:
-- **Zero cross-evaluator imports**: Every evaluator in [src/script_reviewer/evaluators/](../src/script_reviewer/evaluators/) implements the stateless `Evaluator` protocol ([protocols.py](../src/script_reviewer/protocols.py)) with three methods: `evaluate_core`, `judge_spec`, and `combine`. Any single criterion or subset (`--only` / `--exclude`) runs cleanly in isolation.
-- **Shared lazy primitives**: [EvalContext](../src/script_reviewer/context.py) memoizes canonical word tokenization, per-point tokens, and sentence splits once per run so `hook_effectiveness`, `pacing`, and `clarity` always agree on word counts.
+- **Zero cross-evaluator imports**: Every evaluator in [src/script_reviewer/evaluators/](../src/script_reviewer/evaluators/) implements the stateless `Evaluator` protocol ([protocols.py](../src/script_reviewer/protocols.py)) with four methods: `evaluate_core`, `evaluate_ml`, `judge_spec`, and `combine`. Any single criterion or subset (`--only` / `--exclude`) runs cleanly in isolation.
+- **Shared lazy primitives & chunked ML retrieval**: [EvalContext](../src/script_reviewer/context.py) memoizes canonical word tokenization, per-point tokens, sentence splits, batched `[hook, *points]` embeddings, and overlapping 120-word `source_text` chunks (`top_source_chunks` prevents 512-token NLI truncation).
+- **Optional zero-bloat `[ml]` extra**: [ml/__init__.py](../src/script_reviewer/ml/__init__.py) and [ml/onnx.py](../src/script_reviewer/ml/onnx.py) lazily load `fastembed` and quantized ONNX NLI (`onnxruntime` + `tokenizers` + `huggingface-hub`) on first use without pulling `torch` or `spaCy`. When absent or disabled (`--no-ml`), `skipped_tiers["ml"]` records `ml_not_installed` or `ml_disabled` cleanly.
 - **Language isolation**: All English lexicons, syllable counters, and offline Dale-Chall/Flesch-Kincaid functions live in [languages/en.py](../src/script_reviewer/languages/en.py). Non-English locales fail explicitly with `UnsupportedLanguageError` rather than silently producing invalid English readability scores.
 
 ### 2.2 Normalization Math
@@ -74,19 +77,19 @@ All criterion scores are mapped to **`[0.0, 1.0]`** where **higher is always bet
 
 ### 2.3 Per-Criterion Measurement & Combination Matrix
 
-| Criterion | Tier 1 (`core`) Deterministic Metrics | Tier 2 (`llm`) Judge Schema | Pass | Score When Complete | Behavior Without LLM |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `accuracy` | `number_date_overlap_ratio` (diagnostic; preserves `%`, normalizes commas) | `claims`, `unsupported_claims`, `fidelity_rating` (1–5) | `source_grounded` | 100% LLM | **Abstains** (`skipped`, `None`) |
-| `relevance` | `source_content_overlap`, `bigram_redundancy_ratio` (diagnostic) | `salience_rating` (1–5), `filler_rating` (1–5) | `source_grounded` | 100% LLM (mean of 2 ratings) | **Abstains** (`skipped`, `None`) |
-| `hook_effectiveness` | `hook_word_count` (<=15), `time_to_hook_s` (<=3.0s), `is_question_hook` | `scroll_stop_rating`, `novelty_specificity_rating`, `hook_pattern` | `script_craft` | **50% core / 50% LLM** | **Degraded** (core mean) |
-| `payoff` | `hook_has_question`, `hook_body_lexical_overlap` (diagnostic) | `promise_resolved` (bool), `payoff_rating` (1–5) | `script_craft` | 100% LLM | **Abstains** (`skipped`, `None`) |
-| `flow` | `adjacent_point_jaccard` (0.10–0.45), `discourse_marker_ratio` (0.15–0.60) | `logical_progression_rating`, `narrative_arc_rating` | `script_craft` | 100% LLM (mean of 2 ratings) | **Degraded** (core mean) |
-| `engagement` | `direct_address_per_100w` (1.5–8.0), `sentence_length_cv` (0.25–0.75) | `retention_interest_rating`, `has_curiosity_gap` (bool) | `script_craft` | 100% LLM | **Degraded** (core mean) |
-| `ending_loop` | `has_cta` (1.0 / 0.5 baseline), `final_line_complete` (>=4 words + punctuation) | `wrap_up_loop_rating`, `feels_abrupt` (bool) | `script_craft` | 100% LLM | **Degraded** (core mean) |
-| `clarity` | `flesch_kincaid_grade` (4–8), `dale_chall_score` (<=7.5), `difficult_word_ratio` (<=0.15), `syllables_per_word` (<=1.6), `max_breath_group_words` (<=20) | `comprehension_rating` (1–5) | `script_craft` | **50% core / 50% LLM** | **Degraded** (core mean) |
-| `pacing` | `total_words`, `estimated_duration_s` (30–45s), `max_point_share` (<=0.55) | `pacing_consistency_rating` (1–5) | `script_craft` | **70% core / 30% LLM** | **Degraded** (core mean) |
-| `spoken_naturalness` | `contraction_per_100w` (>=1.5), `avg_clause_words` (6–14), `tongue_twister_density` (<=2.0) | `conversational_tone_rating` (1–5) | `script_craft` | 100% LLM | **Degraded** (core mean) |
-| `visualizability` | `visual_cue_per_100w` (>=3.0) | `broll_density_rating`, `visual_alignment_rating` | `script_craft` | 100% LLM (mean of 2 ratings) | **Degraded** (core mean) |
+| Criterion | Tier 1 (`core`) Deterministic Metrics | Tier 2 (`ml`) Optional ONNX Metrics | Tier 3 (`llm`) Judge Schema | Pass | Score When Complete | Behavior Without LLM |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `accuracy` | `number_date_overlap_ratio` (diagnostic; preserves `%`, normalizes commas) | `source_semantic_similarity` (diagnostic), `nli_entailment_score` (chunked top-k) | `claims`, `unsupported_claims`, `fidelity_rating` (1–5) | `source_grounded` | `35% ml / 65% llm` (or `100% llm` without `[ml]`) | **Degraded** (NLI) with `[ml]`; **Abstains** (`skipped`, `None`) without `[ml]` |
+| `relevance` | `source_content_overlap`, `bigram_redundancy_ratio` (diagnostic) | `source_key_chunk_recall`, `semantic_redundancy` | `salience_rating` (1–5), `filler_rating` (1–5) | `source_grounded` | `35% ml / 65% llm` (or `100% llm` without `[ml]`) | **Degraded** (recall/redundancy) with `[ml]`; **Abstains** without `[ml]` |
+| `hook_effectiveness` | `hook_word_count` (<=15), `time_to_hook_s` (<=3.0s), `is_question_hook` | `zero_shot_hook_pattern` (NLI diagnostic) | `scroll_stop_rating`, `novelty_specificity_rating`, `hook_pattern` | `script_craft` | **50% core / 50% LLM** | **Degraded** (core mean) |
+| `payoff` | `hook_has_question`, `hook_body_lexical_overlap` (diagnostic) | `hook_body_semantic_alignment`, `hook_payoff_nli_entailment` | `promise_resolved` (bool), `payoff_rating` (1–5) | `script_craft` | `35% ml / 65% llm` (or `100% llm` without `[ml]`) | **Degraded** (alignment/NLI) with `[ml]`; **Abstains** without `[ml]` |
+| `flow` | `adjacent_point_jaccard` (0.10–0.45), `discourse_marker_ratio` (0.15–0.60) | `adjacent_point_semantic_similarity` (0.35–0.85) | `logical_progression_rating`, `narrative_arc_rating` | `script_craft` | `30% ml / 70% llm` (or `100% llm` without `[ml]`) | **Degraded** (`40% core / 60% ml`, or core mean) |
+| `engagement` | `direct_address_per_100w` (1.5–8.0), `sentence_length_cv` (0.25–0.75) | — | `retention_interest_rating`, `has_curiosity_gap` (bool) | `script_craft` | 100% LLM | **Degraded** (core mean) |
+| `ending_loop` | `has_cta` (1.0 / 0.5 baseline), `final_line_complete` (>=4 words + punctuation) | `final_to_hook_semantic_similarity` (diagnostic) | `wrap_up_loop_rating`, `feels_abrupt` (bool) | `script_craft` | 100% LLM | **Degraded** (core mean) |
+| `clarity` | `flesch_kincaid_grade` (4–8), `dale_chall_score` (<=7.5), `difficult_word_ratio` (<=0.15), `syllables_per_word` (<=1.6), `max_breath_group_words` (<=20) | — | `comprehension_rating` (1–5) | `script_craft` | **50% core / 50% LLM** | **Degraded** (core mean) |
+| `pacing` | `total_words`, `estimated_duration_s` (30–45s), `max_point_share` (<=0.55) | — | `pacing_consistency_rating` (1–5) | `script_craft` | **70% core / 30% LLM** | **Degraded** (core mean) |
+| `spoken_naturalness` | `contraction_per_100w` (>=1.5), `avg_clause_words` (6–14), `tongue_twister_density` (<=2.0) | — | `conversational_tone_rating` (1–5) | `script_craft` | 100% LLM | **Degraded** (core mean) |
+| `visualizability` | `visual_cue_per_100w` (>=3.0) | — | `broll_density_rating`, `visual_alignment_rating` | `script_craft` | 100% LLM (mean of 2 ratings) | **Degraded** (core mean) |
 
 **Why this abstention & blending policy?**
 1. **Honest abstention over proxy scores**: Lexical overlap cannot detect negation flips (`"doesn't cause"` vs `"causes"`), subtle hallucinations, or whether a hook's question was actually answered. Therefore `accuracy`, `relevance`, and `payoff` abstain (`normalized_score=None`, `status="skipped"`) whenever LLM judging is unavailable (and `accuracy`/`relevance` skip with `no_source_text` when `source_text` is omitted).
@@ -113,20 +116,21 @@ Verification was conducted across four layers: static analysis, automated offlin
 
 ### 3.1 Static Analysis & Type Safety
 
-- **`ruff check .`**: Passes with 0 warnings/errors across rules `E`, `F`, `I`, `UP`, `B`, `SIM` (Python 3.13 target).
-- **`mypy src tests` (`strict = true`)**: Passes with 0 issues across all 32 source and test files.
+- **`ruff check src tests`**: Passes with 0 warnings/errors across rules `E`, `F`, `I`, `UP`, `B`, `SIM` (Python 3.13 target).
+- **`mypy src` (`strict = true`)**: Passes with 0 issues across all 27 source files.
 
-### 3.2 Automated Offline Test Suite (39 Tests, 95% Coverage)
+### 3.2 Automated Offline Test Suite (45 Tests, 89% Coverage)
 
-All tests run deterministically offline in <1.5 seconds via `uv run pytest --cov=script_reviewer` using a `FakeLLMProvider` ([tests/conftest.py](../tests/conftest.py)) and golden script fixtures (`baseline_script`, `hallucinated_number_script`, `over_length_script`, `single_point_script`, `no_source_script`).
+All tests run deterministically offline in <2 seconds via `uv run pytest --cov=script_reviewer` using `FakeLLMProvider` and `FakeMLBackend` ([tests/conftest.py](../tests/conftest.py)) alongside golden script fixtures (`baseline_script`, `hallucinated_number_script`, `over_length_script`, `single_point_script`, `no_source_script`).
 
 | Test Module | Tests | What Is Verified |
 | :--- | :---: | :--- |
 | [test_models_and_context.py](../tests/test_models_and_context.py) | 6 | `ScriptInput` whitespace/empty validation, BCP-47 locale normalization and `UnsupportedLanguageError`, `EvaluationConfig` range bounds, `LLMConfig` secret redaction & `base_url` enforcement, `EvalContext` lazy memoization & immutability, all `scoring.py` boundary curves. |
-| [test_evaluators_core.py](../tests/test_evaluators_core.py) | 10 | Registry completeness (all 11 IDs) and `--only`/`--exclude` filtering; abstention (`accuracy`, `relevance`, `payoff`) vs degradation (remaining 8) without LLM; hallucinated number detection (`0.0` overlap); `%` vs plain number distinction (`12%` != `12`); `pacing` high score on 35s baseline vs low score on 90s script; single-point edge cases (`insufficient_points`); missing `source_text` skipping fidelity; word-boundary matching in `flow` & `ending_loop` (no false positives on `"Someone"`, `"smartwatch"`, `"shareholder"`); breath-group preservation of hyphens/decimals in `clarity`; digraph/dental-fricative false-positive prevention in `spoken_naturalness`. |
+| [test_evaluators_core.py](../tests/test_evaluators_core.py) | 10 | Registry completeness (all 11 IDs) and `--only`/`--exclude` filtering; abstention (`accuracy`, `relevance`, `payoff`) vs degradation (remaining 8) without LLM/ML; hallucinated number detection (`0.0` overlap); `%` vs plain number distinction (`12%` != `12`); `pacing` high score on 35s baseline vs low score on 90s script; single-point edge cases (`insufficient_points`); missing `source_text` skipping fidelity; word-boundary matching in `flow` & `ending_loop`; breath-group preservation of hyphens/decimals in `clarity`; digraph/dental-fricative false-positive prevention in `spoken_naturalness`. |
+| [test_ml_tier.py](../tests/test_ml_tier.py) | 6 | Overlapping `chunk_text` and pure-Python `cosine_similarity`; batched `EvalContext` embedding caching (2 calls total); offline ML-only scoring of `accuracy`, `relevance`, `payoff`, `flow`, `hook_effectiveness`, and `ending_loop`; full 3-tier (`core` + `ml` + `llm`) blending; graceful `ml_not_installed` degradation vs strict `ProviderConfigurationError`; runtime `ml_error` fault isolation. |
 | [test_coordinator_and_orchestrator.py](../tests/test_coordinator_and_orchestrator.py) | 8 | Two-pass prompt isolation (`<source_text>` present in `source_grounded`, absent in `script_craft`); full 11-criterion run; `no_source_text` skipping Pass 1 with 0 source LLM calls; `source_text` truncation and `fail` overflow policy; partial-validation JSON salvage (including exceptions with surrounding non-JSON braces); failure telemetry attribution (`provider`, `model`, `latency_ms`); XML tag-breakout escaping for prompt injection; sync `evaluate()` wrapper and active-event-loop `RuntimeError` guard. |
-| [test_providers.py](../tests/test_providers.py) | 10 | Unconfigured `None` fallback; vendor env tie-breaking (`OPENAI` > `ANTHROPIC` > `GEMINI`); explicit provider missing-key error; `openai_compatible` never forwarding `OPENAI_API_KEY` + non-TLS warning; `SCRIPT_REVIEWER_BASE_URL` not leaking to `openai` + rejecting explicit `base_url` on non-compatible providers; case-insensitive `SCRIPT_REVIEWER_PROVIDER`; explicit model construction for OpenAI/Anthropic/Google; `auto -> prompted` fallback on capability error; capability-error filter avoiding false positives on unrelated `"tool"`/`"unsupported"` errors; `_wrap_output_type` modes (`native`, `tool`, `prompted`, `auto`); secret redaction on raised exceptions. |
-| [test_cli.py](../tests/test_cli.py) | 5 | File and piped `stdin` input; `--source-file` override; `--only`/`--exclude`; `--no-llm`; `--format json` stdout cleanliness; Rich table and `--criterion` detail expansion; fast-fail validation of invalid `--criterion` *before* invoking LLM providers; directory/bad-duration/bad-JSON/unsupported-language exit code `2`; runtime LLM error exit code `1` with degraded partial JSON output. |
+| [test_providers.py](../tests/test_providers.py) | 10 | Unconfigured `None` fallback; vendor env tie-breaking (`OPENAI` > `ANTHROPIC` > `GEMINI`); explicit provider missing-key error; `openai_compatible` never forwarding `OPENAI_API_KEY` + non-TLS warning; `SCRIPT_REVIEWER_BASE_URL` not leaking to `openai` + rejecting explicit `base_url` on non-compatible providers; case-insensitive `SCRIPT_REVIEWER_PROVIDER`; explicit model construction for OpenAI/Anthropic/Google; `auto -> prompted` fallback on capability error; capability-error filter; `_wrap_output_type` modes (`native`, `tool`, `prompted`, `auto`); secret redaction on raised exceptions. |
+| [test_cli.py](../tests/test_cli.py) | 5 | File and piped `stdin` input; `--source-file` override; `--only`/`--exclude`; `--no-llm`, `--no-ml`, and `--no-ml`/`--ml` conflict exit `2`; `--format json` stdout cleanliness (`schema_version=1.1.0`); Rich table and `--criterion` detail expansion; fast-fail validation of invalid `--criterion` *before* invoking LLM providers; directory/bad-duration/bad-JSON/unsupported-language exit code `2`; runtime LLM error exit code `1` with degraded partial JSON output. |
 
 ### 3.3 Live End-to-End Verification on a Real Script
 
@@ -188,10 +192,17 @@ To verify that the evaluator generalizes across domains and detects different fa
 | `engagement` | **0.25** | `0.0` direct address, sentence CV `0.14` | `retention=2`, `curiosity_gap=true` | Curiosity gap closes immediately, followed by flat facts with no stakes or viewer address. |
 | `ending_loop` | **0.25** | `has_cta=false`, complete sentence | `wrap_up=2`, `feels_abrupt=true` | Trails off on a pacing footnote with no closing takeaway, CTA, or loop back to the Ring Road. |
 
+#### Live v2 3-Tier Runs (`core` + Local ONNX `[ml]` + `qwen4-35b-a3b`)
+
+Both scripts were re-verified end-to-end with the v2 (`0.2.0`) 3-tier pipeline (`--ml --provider openai_compatible --base-url http://192.168.45.98:8003/v1 --model qwen4-35b-a3b`) using cached `BAAI/bge-small-en-v1.5` embeddings and quantized `Xenova/nli-deberta-v3-small` NLI. Input scripts and full JSON reports are checked into [examples/](../examples/):
+
+* **Anime script** ([anime_script.json](../examples/anime_script.json) → [anime_review.json](../examples/anime_review.json)): `overall_score = 0.61` (`11/11` complete, `0` retries, `~20s` total; `accuracy` `0.66` with ONNX NLI `0.50` + LLM `4/5` flagging `Samurai Champloo`/`Fuu`/`Jin` as absent from the truncated source excerpt; `relevance` `0.92`; `pacing` `0.85`).
+* **Iceland script** ([iceland_script.json](../examples/iceland_script.json) → [iceland_review.json](../examples/iceland_review.json)): `overall_score = 0.59` (`11/11` complete, `0` retries, `~17s` total; `accuracy` `0.85` with ONNX NLI `0.57` + LLM `5/5`; `relevance` `0.84`; `hook_effectiveness` `0.38`; `ending_loop` `0.25`).
+
 ---
 
-## 4. Known Limitations & Planned v2 Verification
+## 4. Known Limitations & Next Verification Steps
 
-1. **Human-labeled calibration**: Current weights and normalization thresholds (e.g., target WPM, Dale-Chall cutoffs, 70/30 pacing blend) are domain-calibrated rather than fit to a labeled dataset. Next step: evaluate a 30–50 script benchmark rated by human short-form editors and measure Spearman/Kendall rank correlation per criterion.
+1. **Human-labeled calibration**: Current weights and normalization thresholds (e.g., target WPM, Dale-Chall cutoffs, 70/30 pacing blend, 35/65 ML/LLM blends) are domain-calibrated rather than fit to a labeled dataset. Next step: evaluate a 30–50 script benchmark rated by human short-form editors and measure Spearman/Kendall rank correlation per criterion.
 2. **Inter-model judge stability**: Running the same benchmark across OpenAI, Anthropic, Gemini, and open-weights models (`qwen4-35b-a3b`, `llama3.2`) will quantify judge variance and prompt sensitivity.
-3. **Heuristic edge cases**: Sentence splitting uses punctuation regexes (abbreviations like `"Dr."` or `"U.S."` can split sentences), and v1 is English-only. Local ONNX embeddings and NLI entailment (`[ml]` extra) are planned for v2 behind the existing `EvalContext` and tier seams.
+3. **Heuristic edge cases & localization**: Sentence splitting uses punctuation regexes (abbreviations like `"Dr."` or `"U.S."` can split sentences), and v2 (`0.2.0`) remains English-only. The optional local ONNX `[ml]` tier (`fastembed` + quantized DeBERTa-v3 NLI with chunked retrieval) is now implemented in v2 (`0.2.0`, `schema_version = "1.1.0"`).

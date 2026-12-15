@@ -1,6 +1,6 @@
 # script-reviewer
 
-Python 3.13 library and CLI tool for evaluating short-form vertical video scripts (30–45 seconds by default) across the 11 criteria defined in `script evaluation for short video.md`:
+Python 3.13 library and CLI tool for evaluating short-form vertical video scripts (30–45 seconds by default) across the 11 criteria defined in [script evaluation for short video.md](script%20evaluation%20for%20short%20video.md):
 
 1. `accuracy` — factual fidelity against `source_text`
 2. `relevance` — core source salience vs. filler
@@ -14,21 +14,30 @@ Python 3.13 library and CLI tool for evaluating short-form vertical video script
 10. `spoken_naturalness` — conversational read-aloud cadence
 11. `visualizability` — B-roll and visual cue density
 
-Each evaluator is defined independently and can run standalone or in any subset, while the orchestrator bundles API-backed LLM-as-a-Judge calls into two concurrent passes (`source_grounded` and `script_craft`).
+Each evaluator is defined independently and can run standalone or in any subset. The orchestrator combines three tiers:
+* **Tier 1 (`core`):** Fast pure-Python deterministic heuristics (always available).
+* **Tier 2 (`ml`, optional `[ml]` extra):** Local ONNX embeddings (`fastembed`) and quantized DeBERTa-v3 NLI (`onnxruntime`) with overlapping `source_text` chunking and top-k retrieval (no `torch` or `spaCy`).
+* **Tier 3 (`llm`):** API-backed LLM-as-a-Judge bundled into two concurrent passes (`source_grounded` and `script_craft`).
 
 ## Installation
 
-Install with `uv` plus the optional provider extra(s) you need:
+Install with `uv` plus the optional extras you need:
 
 ```bash
 # Base install (pure-Python heuristics + CLI)
 uv sync
 
+# Optional local ONNX ML tier (embeddings + chunked NLI entailment)
+uv sync --extra ml
+
 # With one or more LLM provider SDKs
 uv sync --extra openai        # OpenAI and any OpenAI-compatible server (Ollama, vLLM, OpenRouter)
 uv sync --extra anthropic     # Claude
 uv sync --extra google        # Gemini
-uv sync --extra all-providers # All providers
+uv sync --extra all-providers # All LLM providers
+
+# Everything (all LLM providers + local ONNX ML)
+uv sync --extra all
 ```
 
 ## CLI Usage
@@ -58,8 +67,11 @@ uv run script-reviewer script.json --criterion pacing
 # Machine-readable JSON output (warnings/progress go to stderr)
 uv run script-reviewer script.json --format json
 
-# Pure-Python heuristic-only run (no API calls)
-uv run script-reviewer script.json --no-llm
+# Pure-Python heuristic-only run (disable both LLM and local ML)
+uv run script-reviewer script.json --no-llm --no-ml
+
+# Offline local ONNX ML run (requires [ml] extra, no LLM API calls)
+uv run script-reviewer script.json --no-llm --ml
 
 # Use an OpenAI-compatible server (Ollama, vLLM, OpenRouter)
 uv run script-reviewer script.json \
@@ -70,9 +82,9 @@ uv run script-reviewer script.json \
 
 ### Exit Codes
 
-* `0` — Evaluation succeeded (including `--no-llm`, unconfigured keys, or omitted `source_text`)
-* `1` — Runtime LLM provider error (partial report with deterministic metrics is still emitted)
-* `2` — Invalid input, unsupported language, or invalid provider configuration
+* `0` — Evaluation succeeded (including `--no-llm`, `--no-ml`, unconfigured keys, or omitted `source_text`)
+* `1` — Runtime LLM provider error (partial report with deterministic/ML metrics is still emitted)
+* `2` — Invalid input, unsupported language, missing required `[ml]` extra (`--ml`), or invalid provider configuration
 
 ## Python Library Usage
 
@@ -80,6 +92,7 @@ uv run script-reviewer script.json \
 from script_reviewer import (
     EvaluationConfig,
     LLMConfig,
+    MLConfig,
     ScriptInput,
     ScriptReviewer,
 )
@@ -96,16 +109,20 @@ script = ScriptInput(
 reviewer = ScriptReviewer(
     config=EvaluationConfig(target_duration_seconds=(30.0, 45.0)),
     llm_config=LLMConfig(provider="openai", model="gpt-4o-mini"),
+    ml_config=MLConfig(),  # auto-used when [ml] extra is installed; pass enable_ml=False to disable
 )
 
 report = reviewer.evaluate(script)       # or: await reviewer.aevaluate(script)
 print(report.overall_score)
 for cid, result in report.criteria.items():
-    print(cid, result.normalized_score, result.status)
+    print(cid, result.normalized_score, result.status, result.executed_tiers)
 ```
 
 ## Scoring & Privacy Notes
 
-* **Normalized scores (`0.0–1.0`):** Higher is always better.
-* **Status & abstention:** Criteria report `complete`, `degraded` (heuristics only), or `skipped`. When LLM judging is disabled/unconfigured, `accuracy`, `relevance`, and `payoff` abstain (`normalized_score = None`, `status = "skipped"`) rather than fabricating proxy scores. When `source_text` is omitted, `accuracy` and `relevance` skip with `no_source_text`.
-* **External API privacy:** No scripts are persisted to disk, but enabling LLM judging transmits `hook`, `points`, and `source_text` to the configured LLM provider. Use `--no-llm` or a local `openai_compatible` endpoint for confidential material.
+* **Normalized scores (`0.0–1.0`):** Higher is always better (`schema_version = "1.1.0"`).
+* **Status & abstention:** Criteria report `complete`, `degraded` (local heuristics/ML only), or `skipped`. Without LLM judging:
+  * If `[ml]` is installed and enabled, `accuracy`, `relevance`, and `payoff` score as `degraded` using local ONNX NLI entailment and embeddings (and `flow`, `hook_effectiveness`, and `ending_loop` gain local semantic/zero-shot metrics).
+  * If neither `[ml]` nor LLM is active, `accuracy`, `relevance`, and `payoff` abstain (`normalized_score = None`, `status = "skipped"`) rather than fabricating proxy scores.
+  * When `source_text` is omitted, `accuracy` and `relevance` skip with `no_source_text`.
+* **External API privacy:** No scripts are persisted to disk, but enabling LLM judging transmits `hook`, `points`, and `source_text` to the configured LLM provider. Use `--no-llm` (optionally with `--ml`) or a local `openai_compatible` endpoint for confidential material.
