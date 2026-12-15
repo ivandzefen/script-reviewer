@@ -30,6 +30,8 @@ class FakeLLMProvider:
     payload_overrides: dict[str, dict[str, Any]] = field(default_factory=dict)
     fail_passes: dict[str, Exception] = field(default_factory=dict)
     calls: list[RecordedLLMCall] = field(default_factory=list)
+    provider_name: str = "fake"
+    model_name: str = "fake-judge-v1"
 
     async def complete_structured(
         self,

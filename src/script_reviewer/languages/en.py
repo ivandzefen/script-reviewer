@@ -5,8 +5,6 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-from textstat.backend.utils._get_lang_easy_words import get_lang_easy_words
-
 DEFAULT_WPM_RANGE: tuple[float, float] = (130.0, 160.0)
 
 STOPWORDS: frozenset[str] = frozenset(
@@ -70,7 +68,12 @@ _VOWEL_GROUP_RE = re.compile(r"[aeiouy]+")
 @lru_cache(maxsize=1)
 def _dale_chall_easy_words() -> frozenset[str]:
     """Load textstat's bundled Dale-Chall familiar word set completely offline."""
-    return frozenset(str(w).lower() for w in get_lang_easy_words("en"))
+    try:
+        from textstat.backend.utils._get_lang_easy_words import get_lang_easy_words
+
+        return frozenset(str(w).lower() for w in get_lang_easy_words("en"))
+    except ImportError:
+        return STOPWORDS | CONTRACTIONS
 
 
 def count_syllables(word: str) -> int:

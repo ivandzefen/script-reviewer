@@ -21,15 +21,24 @@ def _redact_secret(message: str, secret: str | None) -> str:
 
 def _is_structured_capability_error(exc: Exception) -> bool:
     text = str(exc).lower()
-    markers = (
+    specific_markers = (
         "response_format",
         "json_schema",
-        "tool",
+        "structured output",
+        "tool_choice",
+        "tool calling",
+        "tool use",
         "function calling",
-        "not supported",
-        "unsupported",
+        "tools are not supported",
+        "does not support tools",
+        "doesn't support tools",
     )
-    return any(marker in text for marker in markers)
+    if any(marker in text for marker in specific_markers):
+        return True
+    if "not supported" in text or "unsupported" in text:
+        capability_nouns = ("tool", "function", "schema", "json", "format", "structured")
+        return any(noun in text for noun in capability_nouns)
+    return False
 
 
 class PydanticAILLMProvider:
@@ -39,6 +48,14 @@ class PydanticAILLMProvider:
         self._config = config
         self._resolved_mode: StructuredOutputMode = config.structured_output_mode
         self._model = self._build_model(config)
+
+    @property
+    def provider_name(self) -> str:
+        return self._config.provider
+
+    @property
+    def model_name(self) -> str:
+        return self._config.model
 
     @staticmethod
     def _build_model(config: LLMConfig) -> Any:
@@ -156,7 +173,8 @@ class PydanticAILLMProvider:
                 raise RuntimeError(_redact_secret(str(exc), secret)) from exc
 
         latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
-        usage = result.usage()
+        raw_usage = result.usage
+        usage = raw_usage() if callable(raw_usage) else raw_usage
         retries = max(0, int(getattr(usage, "requests", 1) or 1) - 1)
         telemetry = LLMCallTelemetry(
             pass_name=pass_name,

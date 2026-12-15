@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from pydantic import BaseModel, Field
 
 from script_reviewer.context import EvalContext
@@ -16,6 +18,11 @@ from script_reviewer.models import (
     Tier,
 )
 from script_reviewer.scoring import band_score, likert_to_unit, mean_or_none
+
+_DISCOURSE_MARKER_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(marker) for marker in DISCOURSE_MARKERS) + r")\b",
+    re.IGNORECASE,
+)
 
 
 class FlowJudgeOutput(BaseModel):
@@ -75,15 +82,11 @@ class FlowEvaluator:
                 )
             )
 
-        lower_points = [p.lower() for p in script.points]
+        normalized_points = [p.replace("’", "'") for p in script.points]
         marker_hits = sum(
-            1
-            for point in lower_points
-            if any(
-                point.startswith(marker) or f" {marker} " in point for marker in DISCOURSE_MARKERS
-            )
+            1 for point in normalized_points if _DISCOURSE_MARKER_RE.search(point) is not None
         )
-        marker_ratio = round(marker_hits / len(lower_points), 4)
+        marker_ratio = round(marker_hits / len(normalized_points), 4)
         metrics.append(
             MetricValue(
                 name="discourse_marker_ratio",

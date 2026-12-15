@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from rich.console import Console
 from rich.table import Table
 
+from script_reviewer.evaluators import resolve_evaluators
 from script_reviewer.exceptions import (
     ProviderConfigurationError,
     UnsupportedLanguageError,
@@ -232,7 +233,17 @@ def review(
             only=_parse_csv(only),
             exclude=_parse_csv(exclude) or [],
         )
+        active_ids = {
+            ev.meta.id for ev in resolve_evaluators(only=config.only, exclude=config.exclude)
+        }
+        if criterion is not None and criterion not in active_ids:
+            raise ValueError(
+                f"Criterion '{criterion}' not found in selected evaluators. "
+                f"Available: {sorted(active_ids)}"
+            )
         config_warnings: list[str] = []
+        if criterion is not None and output_format == "json":
+            config_warnings.append("--criterion is ignored when --format json is used.")
         llm_config = None
         disabled_reason = "llm_disabled" if no_llm else "llm_unconfigured"
         if not no_llm:
@@ -243,7 +254,8 @@ def review(
                 warnings=config_warnings,
             )
     except (
-        FileNotFoundError,
+        OSError,
+        UnicodeDecodeError,
         ValueError,
         ValidationError,
         UnsupportedLanguageError,

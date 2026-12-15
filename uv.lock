@@ -1454,7 +1454,7 @@ requires-dist = [
     { name = "pydantic-ai-slim", extras = ["openai"], marker = "extra == 'openai'", specifier = ">=1.0,<2.0" },
     { name = "rich", specifier = ">=13.9" },
     { name = "script-reviewer", extras = ["openai", "anthropic", "google"], marker = "extra == 'all-providers'" },
-    { name = "textstat", specifier = ">=0.7" },
+    { name = "textstat", specifier = ">=0.7,<0.8" },
     { name = "typer", specifier = ">=0.15" },
 ]
 provides-extras = ["openai", "anthropic", "google", "all-providers"]

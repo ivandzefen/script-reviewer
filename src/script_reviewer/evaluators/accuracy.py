@@ -18,7 +18,7 @@ from script_reviewer.models import (
 )
 from script_reviewer.scoring import likert_to_unit
 
-_NUM_DATE_RE = re.compile(r"\b\d+(?:[.,]\d+)?%?\b")
+_NUM_DATE_RE = re.compile(r"(?<!\w)\d+(?:[.,]\d+)?%?(?!\w)")
 
 
 class AccuracyJudgeOutput(BaseModel):

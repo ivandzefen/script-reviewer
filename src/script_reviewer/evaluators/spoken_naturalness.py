@@ -25,9 +25,18 @@ from script_reviewer.scoring import (
     upper_bound_score,
 )
 
-_CLAUSE_SPLIT_RE = re.compile(r"[,.;:!?—–\n]+|\b(?:and|but|or|because|which|that|while|when)\b")
-_SIBILANT_START_RE = re.compile(r"^(?:sh|ch|th|s|z)")
+_CLAUSE_SPLIT_RE = re.compile(
+    r"[,.;:!?—–\n]+|\b(?:and|but|or|because|which|that|while|when)\b",
+    re.IGNORECASE,
+)
+_SIBILANT_START_RE = re.compile(r"^(?:sh|ch|s|z)")
+_DIGRAPH_RE = re.compile(r"(?:th|sh|ch|ph|wh|ck|ng|gh)")
 _HEAVY_CLUSTER_RE = re.compile(r"[bcdfghjklmnpqrstvwxyz]{3,}")
+
+
+def _has_heavy_cluster(word: str) -> bool:
+    collapsed = _DIGRAPH_RE.sub("k", word.lower())
+    return _HEAVY_CLUSTER_RE.search(collapsed) is not None
 
 
 class SpokenNaturalnessJudgeOutput(BaseModel):
@@ -72,7 +81,7 @@ class SpokenNaturalnessEvaluator:
         for idx in range(len(ctx.full_words) - 1):
             w1, w2 = ctx.full_words[idx], ctx.full_words[idx + 1]
             same_sibilant = bool(_SIBILANT_START_RE.match(w1) and _SIBILANT_START_RE.match(w2))
-            heavy_cluster = bool(_HEAVY_CLUSTER_RE.search(w1) and _HEAVY_CLUSTER_RE.search(w2))
+            heavy_cluster = _has_heavy_cluster(w1) and _has_heavy_cluster(w2)
             if same_sibilant or heavy_cluster:
                 twister_pairs += 1
         twister_density = round((twister_pairs / total_words) * 100.0, 2) if total_words else 0.0

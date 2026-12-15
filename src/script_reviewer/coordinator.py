@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -19,7 +19,6 @@ from script_reviewer.models import (
 from script_reviewer.protocols import LLMProvider
 
 _SOURCE_WARN_TOKENS = 12_000
-_JSON_OBJECT_RE = re.compile(r"\{.*\}", re.DOTALL)
 
 _SYSTEM_PROMPT = (
     "You are an impartial short-form video script evaluator. "
@@ -73,6 +72,11 @@ def _prepare_source_text(
     return source_text
 
 
+def _escape_xml_text(text: str) -> str:
+    """Escape XML angle brackets/ampersands so untrusted text cannot close prompt tags."""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def _build_user_prompt(
     script: ScriptInput,
     specs: list[JudgeSpec],
@@ -82,9 +86,11 @@ def _build_user_prompt(
 ) -> str:
     sections: list[str] = []
     if include_source and source_text is not None:
-        sections.append(f"<source_text>\n{source_text}\n</source_text>")
-    sections.append(f"<hook>\n{script.hook}\n</hook>")
-    numbered_points = "\n".join(f"{idx}. {pt}" for idx, pt in enumerate(script.points, start=1))
+        sections.append(f"<source_text>\n{_escape_xml_text(source_text)}\n</source_text>")
+    sections.append(f"<hook>\n{_escape_xml_text(script.hook)}\n</hook>")
+    numbered_points = "\n".join(
+        f"{idx}. {_escape_xml_text(pt)}" for idx, pt in enumerate(script.points, start=1)
+    )
     sections.append(f"<points>\n{numbered_points}\n</points>")
 
     rubrics = "\n".join(f"- {spec.criterion_id}: {spec.rubric_prompt}" for spec in specs)
@@ -102,29 +108,42 @@ def _create_bundle_model(pass_name: str, specs: list[JudgeSpec]) -> type[BaseMod
     return create_model(model_name, **fields)
 
 
+def _extract_json_dicts(text: str) -> list[dict[str, Any]]:
+    """Scan text for embedded JSON objects using raw_decode so extra braces do not break parsing."""
+    decoder = json.JSONDecoder()
+    found: list[dict[str, Any]] = []
+    idx = 0
+    while idx < len(text):
+        start = text.find("{", idx)
+        if start == -1:
+            break
+        try:
+            obj, end = decoder.raw_decode(text, start)
+        except json.JSONDecodeError:
+            idx = start + 1
+            continue
+        if isinstance(obj, dict):
+            found.append(obj)
+        idx = end
+    return found
+
+
 def _try_salvage_from_error(
     exc: Exception,
     specs: list[JudgeSpec],
 ) -> dict[str, BaseModel]:
     """Attempt to salvage valid per-criterion sub-objects from raw JSON inside an exception."""
-    match = _JSON_OBJECT_RE.search(str(exc))
-    if not match:
-        return {}
-    try:
-        raw_obj = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return {}
-    if not isinstance(raw_obj, dict):
-        return {}
-
     salvaged: dict[str, BaseModel] = {}
-    for spec in specs:
-        sub_data = raw_obj.get(spec.criterion_id)
-        if isinstance(sub_data, dict):
-            try:
-                salvaged[spec.criterion_id] = spec.output_model.model_validate(sub_data)
-            except ValidationError:
+    for raw_obj in _extract_json_dicts(str(exc)):
+        for spec in specs:
+            if spec.criterion_id in salvaged:
                 continue
+            sub_data = raw_obj.get(spec.criterion_id)
+            if isinstance(sub_data, dict):
+                try:
+                    salvaged[spec.criterion_id] = spec.output_model.model_validate(sub_data)
+                except ValidationError:
+                    continue
     return salvaged
 
 
@@ -195,6 +214,7 @@ class JudgeCoordinator:
         user_prompt = _build_user_prompt(
             script, specs, source_text=source_text, include_source=include_source
         )
+        start = time.perf_counter()
         try:
             parsed, telemetry = await self._provider.complete_structured(
                 _SYSTEM_PROMPT,
@@ -207,6 +227,7 @@ class JudgeCoordinator:
                 value = getattr(parsed, spec.criterion_id)
                 outcome.outputs[spec.criterion_id] = value
         except Exception as exc:
+            latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
             salvaged = _try_salvage_from_error(exc, specs)
             outcome.outputs.update(salvaged)
             failed_ids = [s.criterion_id for s in specs if s.criterion_id not in salvaged]
@@ -223,9 +244,9 @@ class JudgeCoordinator:
             outcome.telemetry.append(
                 LLMCallTelemetry(
                     pass_name=pass_name,
-                    provider="unknown",
-                    model="unknown",
-                    latency_ms=0.0,
+                    provider=str(getattr(self._provider, "provider_name", "unknown")),
+                    model=str(getattr(self._provider, "model_name", "unknown")),
+                    latency_ms=latency_ms,
                     salvaged_criteria=sorted(salvaged),
                     error=str(exc),
                 )

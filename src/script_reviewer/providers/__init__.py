@@ -67,7 +67,7 @@ def resolve_llm_config(
     prerequisites (API key, base_url, or model for openai_compatible).
     """
     environ = env if env is not None else os.environ
-    env_provider = environ.get("SCRIPT_REVIEWER_PROVIDER", "").strip() or None
+    env_provider = environ.get("SCRIPT_REVIEWER_PROVIDER", "").strip().lower() or None
     env_model = environ.get("SCRIPT_REVIEWER_MODEL", "").strip() or None
     env_base_url = environ.get("SCRIPT_REVIEWER_BASE_URL", "").strip() or None
     env_api_key = environ.get("SCRIPT_REVIEWER_API_KEY", "").strip() or None
@@ -84,8 +84,23 @@ def resolve_llm_config(
     if resolved_provider is None and (base_url or env_base_url):
         resolved_provider = "openai_compatible"
 
+    if (
+        base_url is not None
+        and base_url.strip()
+        and resolved_provider is not None
+        and resolved_provider != "openai_compatible"
+    ):
+        raise ProviderConfigurationError(
+            f"base_url is only supported with provider='openai_compatible', "
+            f"not provider='{resolved_provider}'."
+        )
+
     resolved_key = api_key if api_key is not None else env_api_key
-    resolved_base_url = base_url if base_url is not None else env_base_url
+    resolved_base_url = (
+        (base_url if base_url is not None else env_base_url)
+        if resolved_provider == "openai_compatible"
+        else None
+    )
 
     if resolved_provider is None:
         for cand_provider, var_name in _VENDOR_ENV_ORDER:

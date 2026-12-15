@@ -114,3 +114,73 @@ def test_missing_source_text_returns_no_judge_spec_for_fidelity(
         evaluator = EVALUATOR_REGISTRY[cid]
         assert evaluator.evaluate_core(no_source_script, ctx, config) == []
         assert evaluator.judge_spec(no_source_script, ctx, config) is None
+
+
+def test_accuracy_distinguishes_percentages_from_plain_numbers() -> None:
+    script = ScriptInput(
+        hook="Batteries lose 12% capacity fast.",
+        points=["Only 12% remains after testing."],
+        source_text="The test lasted 12 months with no capacity loss.",
+    )
+    core = EVALUATOR_REGISTRY["accuracy"].evaluate_core(
+        script, EvalContext(script), EvaluationConfig()
+    )
+    assert core[0].raw_value == 0.0
+    assert core[0].details is not None
+    assert "12%" in core[0].details
+
+
+def test_flow_and_ending_loop_word_boundary_matching() -> None:
+    script = ScriptInput(
+        hook="Why do gadgets fail early?",
+        points=[
+            "Someone bought a new smartwatch yesterday.",
+            "Nowhere did the shareholder commentary mention heat.",
+        ],
+    )
+    ctx = EvalContext(script)
+    cfg = EvaluationConfig()
+
+    flow_metrics = EVALUATOR_REGISTRY["flow"].evaluate_core(script, ctx, cfg)
+    marker_metric = next(m for m in flow_metrics if m.name == "discourse_marker_ratio")
+    assert marker_metric.raw_value == 0.0
+
+    ending_metrics = EVALUATOR_REGISTRY["ending_loop"].evaluate_core(script, ctx, cfg)
+    cta_metric = next(m for m in ending_metrics if m.name == "has_cta")
+    assert cta_metric.raw_value is False
+
+
+def test_clarity_preserves_hyphenated_words_and_decimals_in_breath_groups() -> None:
+    script = ScriptInput(
+        hook="Fast-charge mode hits 3.5 volts in short-form tests.",
+        points=["High-voltage charging raises lithium-ion heat by 2.5 degrees."],
+    )
+    core = EVALUATOR_REGISTRY["clarity"].evaluate_core(
+        script, EvalContext(script), EvaluationConfig()
+    )
+    max_breath = next(m for m in core if m.name == "max_breath_group_words")
+    # Entire first sentence stays one breath group (11 word tokens, not split on '-' or '.')
+    assert max_breath.raw_value == 11
+
+
+def test_spoken_naturalness_avoids_digraph_and_dental_false_positives() -> None:
+    normal = ScriptInput(
+        hook="Watch that the first thing works right there.",
+        points=["Think about how this thing helps you."],
+    )
+    normal_core = EVALUATOR_REGISTRY["spoken_naturalness"].evaluate_core(
+        normal, EvalContext(normal), EvaluationConfig()
+    )
+    normal_twister = next(m for m in normal_core if m.name == "tongue_twister_density")
+    assert normal_twister.raw_value == 0.0
+
+    twister = ScriptInput(
+        hook="She sells six scripts.",
+        points=["Strengths prompts stretch strict schedules."],
+    )
+    twister_core = EVALUATOR_REGISTRY["spoken_naturalness"].evaluate_core(
+        twister, EvalContext(twister), EvaluationConfig()
+    )
+    twister_metric = next(m for m in twister_core if m.name == "tongue_twister_density")
+    assert isinstance(twister_metric.raw_value, float)
+    assert twister_metric.raw_value > 0.0

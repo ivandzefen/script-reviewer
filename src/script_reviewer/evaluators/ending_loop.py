@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from pydantic import BaseModel, Field
 
 from script_reviewer.context import EvalContext
@@ -16,6 +18,11 @@ from script_reviewer.models import (
     Tier,
 )
 from script_reviewer.scoring import likert_to_unit, mean_or_none
+
+_CTA_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(phrase) for phrase in CTA_PHRASES) + r")\b",
+    re.IGNORECASE,
+)
 
 
 class EndingLoopJudgeOutput(BaseModel):
@@ -45,8 +52,7 @@ class EndingLoopEvaluator:
     ) -> list[MetricValue]:
         del config
         final_point = script.points[-1]
-        final_lower = final_point.lower()
-        has_cta = any(phrase in final_lower for phrase in CTA_PHRASES)
+        has_cta = _CTA_RE.search(final_point.replace("’", "'")) is not None
         final_word_count = len(ctx.point_words[-1])
         ends_cleanly = final_point.endswith((".", "!", "?"))
         is_complete = final_word_count >= 4 and ends_cleanly

@@ -122,3 +122,42 @@ def test_cli_invalid_input_and_provider_error_exit_codes(
     payload = json.loads(err_res.stdout)
     assert payload["criteria"]["pacing"]["status"] == "degraded"
     assert any(t["error"] is not None for t in payload["llm_telemetry"])
+
+
+def test_cli_validates_criterion_before_llm_and_handles_bad_paths(
+    tmp_path: Path,
+    baseline_script: ScriptInput,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    input_path = tmp_path / "script.json"
+    input_path.write_text(baseline_script.model_dump_json(), encoding="utf-8")
+
+    called = False
+
+    def _should_not_be_called(cfg: object) -> object:
+        nonlocal called
+        called = True
+        raise AssertionError("LLM provider should not be invoked for invalid --criterion")
+
+    monkeypatch.setattr("script_reviewer.orchestrator.build_llm_provider", _should_not_be_called)
+
+    bad_crit = runner.invoke(
+        app,
+        [str(input_path), "--criterion", "nonexistent", "--provider", "openai"],
+        env={"OPENAI_API_KEY": "sk-test-key"},
+    )
+    assert bad_crit.exit_code == 2
+    assert not called
+
+    bad_dir = runner.invoke(app, [str(tmp_path), "--no-llm"])
+    assert bad_dir.exit_code == 2
+
+    bad_dur = runner.invoke(app, [str(input_path), "--no-llm", "--duration", "45-30"])
+    assert bad_dur.exit_code == 2
+
+    json_with_crit = runner.invoke(
+        app,
+        [str(input_path), "--no-llm", "--criterion", "pacing", "--format", "json"],
+    )
+    assert json_with_crit.exit_code == 0
+    assert json.loads(json_with_crit.stdout)["schema_version"] == "1.0.0"

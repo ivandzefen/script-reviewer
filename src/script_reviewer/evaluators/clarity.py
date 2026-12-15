@@ -30,7 +30,7 @@ from script_reviewer.scoring import (
     weighted_blend,
 )
 
-_BREATH_SPLIT_RE = re.compile(r"[,.;:!?—–\-\n]+")
+_BREATH_SPLIT_RE = re.compile(r"[,;:!?—–\n]+|(?<!\d)\.(?!\d)|\s+-\s+")
 
 
 class ClarityJudgeOutput(BaseModel):
