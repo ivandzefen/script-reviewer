@@ -1,6 +1,6 @@
 [project]
 name = "script-reviewer"
-version = "0.1.0"
+version = "0.2.0"
 description = "Short-form vertical video script evaluation library and CLI"
 readme = "README.md"
 authors = [
@@ -20,6 +20,14 @@ openai = ["pydantic-ai-slim[openai]>=1.0,<2.0"]
 anthropic = ["pydantic-ai-slim[anthropic]>=1.0,<2.0"]
 google = ["pydantic-ai-slim[google]>=1.0,<2.0"]
 all-providers = ["script-reviewer[openai,anthropic,google]"]
+ml = [
+    "fastembed>=0.5",
+    "onnxruntime>=1.20",
+    "tokenizers>=0.20",
+    "huggingface-hub>=0.25",
+    "numpy>=2.0",
+]
+all = ["script-reviewer[all-providers,ml]"]
 
 [dependency-groups]
 dev = [
@@ -55,5 +63,16 @@ strict = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["textstat", "textstat.*"]
+module = [
+    "textstat",
+    "textstat.*",
+    "fastembed",
+    "fastembed.*",
+    "onnxruntime",
+    "onnxruntime.*",
+    "tokenizers",
+    "tokenizers.*",
+    "huggingface_hub",
+    "huggingface_hub.*",
+]
 ignore_missing_imports = true

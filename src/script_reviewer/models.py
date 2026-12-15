@@ -17,10 +17,10 @@ from pydantic import (
 
 from script_reviewer.languages import validate_language
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 RUBRIC_VERSION = "1.0.0"
 
-Tier = Literal["core", "llm"]
+Tier = Literal["core", "ml", "llm"]
 CriterionCategory = Literal["fidelity", "narrative", "production"]
 CriterionStatus = Literal["complete", "degraded", "skipped"]
 ProviderName = Literal["openai", "anthropic", "google", "openai_compatible"]
@@ -33,7 +33,36 @@ def _get_package_version() -> str:
     try:
         return version("script-reviewer")
     except PackageNotFoundError:
-        return "0.1.0"
+        return "0.2.0"
+
+
+class NLIScores(BaseModel):
+    """Probability distribution returned by an NLI entailment model."""
+
+    model_config = ConfigDict(frozen=True)
+
+    entailment: float = Field(ge=0.0, le=1.0)
+    neutral: float = Field(ge=0.0, le=1.0)
+    contradiction: float = Field(ge=0.0, le=1.0)
+
+
+class MLConfig(BaseModel):
+    """Configuration for the optional local ONNX ML tier."""
+
+    model_config = ConfigDict(frozen=True)
+
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    nli_model: str = "Xenova/nli-deberta-v3-small"
+    cache_dir: str | None = None
+    chunk_size_words: int = Field(default=120, gt=0)
+    chunk_overlap_words: int = Field(default=20, ge=0)
+    top_k_chunks: int = Field(default=3, gt=0)
+
+    @model_validator(mode="after")
+    def _validate_chunking(self) -> MLConfig:
+        if self.chunk_overlap_words >= self.chunk_size_words:
+            raise ValueError("chunk_overlap_words must be strictly less than chunk_size_words")
+        return self
 
 
 class ScriptInput(BaseModel):
@@ -205,6 +234,7 @@ class EvaluatorMeta(BaseModel):
     category: CriterionCategory
     requires_source_text: bool = False
     requires_llm_for_score: bool = False
+    supports_ml: bool = False
 
 
 class JudgeSpec(BaseModel):

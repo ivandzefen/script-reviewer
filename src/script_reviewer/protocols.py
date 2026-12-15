@@ -1,7 +1,8 @@
-"""Structural protocols for LLM providers and independent evaluators."""
+"""Structural protocols for LLM providers, local ML backends, and independent evaluators."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Protocol, TypeVar
 
 from pydantic import BaseModel
@@ -15,6 +16,7 @@ if TYPE_CHECKING:
         JudgeSpec,
         LLMCallTelemetry,
         MetricValue,
+        NLIScores,
         ScriptInput,
         Tier,
     )
@@ -37,6 +39,18 @@ class LLMProvider(Protocol):
         ...
 
 
+class MLBackend(Protocol):
+    """Narrow protocol for optional local ONNX embeddings and NLI entailment."""
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        """Return dense embedding vectors for each input text."""
+        ...
+
+    def nli_score(self, premise: str, hypothesis: str) -> NLIScores:
+        """Compute entailment, neutral, and contradiction probabilities."""
+        ...
+
+
 class Evaluator(Protocol):
     """Stateless protocol implemented by every criterion evaluator."""
 
@@ -52,6 +66,15 @@ class Evaluator(Protocol):
         config: EvaluationConfig,
     ) -> list[MetricValue]:
         """Compute pure-Python deterministic metrics."""
+        ...
+
+    def evaluate_ml(
+        self,
+        script: ScriptInput,
+        ctx: EvalContext,
+        config: EvaluationConfig,
+    ) -> list[MetricValue]:
+        """Compute optional local ML metrics when ctx.ml_backend is configured."""
         ...
 
     def judge_spec(
@@ -70,5 +93,5 @@ class Evaluator(Protocol):
         skipped_tiers: dict[Tier, str],
         config: EvaluationConfig,
     ) -> CriterionResult:
-        """Combine core and judge outputs into a normalized CriterionResult."""
+        """Combine local (core + ml) and judge outputs into a normalized CriterionResult."""
         ...
